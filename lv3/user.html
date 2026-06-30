@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV3 물리 인공지능 안전 — 사용자뷰 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV3 User Page Styles */
+    .lv3-user-page {
+      --lv-color: #7df0c8;
+      --lv-color-dark: #5ab8a0;
+      --lv-color-light: #9ff5e0;
+      --lv-color-bright: #4de8b8;
+    }
+
+    /* KPI Bar */
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(125, 240, 200, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card .label {
+      font-size: 0.75rem;
+      color: #9fb8db;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-card .value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .kpi-card .trend {
+      font-size: 0.72rem;
+      color: #7df0c8;
+      font-weight: 600;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-container {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(125, 240, 200, 0.18);
+    }
+
+    .chart-container h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 12px 0;
+    }
+
+    .chart-div {
+      min-height: 240px;
+      width: 100%;
+    }
+
+    /* Data Tables */
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 24px 0 16px 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(125, 240, 200, 0.15);
+    }
+
+    .section-title:first-of-type {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .data-section {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(125, 240, 200, 0.18);
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .data-table thead {
+      background: rgba(93, 184, 160, 0.15);
+      border-bottom: 1px solid rgba(125, 240, 200, 0.18);
+    }
+
+    .data-table th {
+      padding: 11px 12px;
+      text-align: left;
+      color: #7df0c8;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(125, 240, 200, 0.09);
+      color: #c8d8ef;
+    }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(93, 184, 160, 0.12);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .status-badge.active {
+      background: rgba(126, 240, 190, 0.15);
+      color: #7ef0be;
+    }
+
+    .status-badge.warning {
+      background: rgba(255, 176, 46, 0.15);
+      color: #ffb877;
+    }
+
+    .status-badge.critical {
+      background: rgba(255, 71, 87, 0.15);
+      color: #ff8aa3;
+    }
+
+    .status-badge.inactive {
+      background: rgba(155, 184, 219, 0.15);
+      color: #9fb8db;
+    }
+
+    /* SVG Map Styles */
+    .svg-map-container {
+      width: 100%;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(125, 240, 200, 0.18);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .site-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 0.75rem;
+    }
+
+    .site-icon.healthy { background: #7ef0be; }
+    .site-icon.warning { background: #ffb877; }
+    .site-icon.critical { background: #ff8aa3; }
+
+    /* Percent text */
+    .percent-text {
+      font-weight: 700;
+      color: #eaf3ff;
+    }
+
+    .trend-up { color: #ff8aa3; }
+    .trend-down { color: #7ef0be; }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/app-extra.js"></script>
+  <script defer src="../assets/left-nav.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body class="lv3-user-page" data-page="lv3-user">
+<script type="application/json" data-src="../assets/data/lv3-user.json">{
+  "metadata": {
+    "lv": 3,
+    "persona": "user",
+    "title": "물리 AI·현장 리스크 — 사용자뷰",
+    "description": "내 현장의 오늘 위험도·Near Miss·로봇 정지 한눈에 확인·대응",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "siteSafetyOverview": {
+    "mySite": "인천 물류센터",
+    "siteCode": "SITE-001",
+    "ppeCompliance": "98%",
+    "dangerousZoneEntries": 1,
+    "nearMissCount": 2,
+    "robotStops": 1,
+    "riskRating": "LOW"
+  },
+  "todayEvents": [
+    {
+      "id": "EVT-001",
+      "timestamp": "2026-06-09T14:10:00+09:00",
+      "type": "near_miss",
+      "location": "포장구역 B2",
+      "worker": "박성호",
+      "description": "지게차와 작업자 충돌 위험 — 거리 1.2m, TTC 2초",
+      "severity": "medium",
+      "action": "알림 발송",
+      "status": "resolved",
+      "riskScore": 65
+    },
+    {
+      "id": "EVT-002",
+      "timestamp": "2026-06-09T11:45:00+09:00",
+      "type": "ppe_violation",
+      "location": "선적구역 A1",
+      "worker": "이준호",
+      "description": "안전모 미착용 감지 — 2분 지속",
+      "severity": "low",
+      "action": "경고 알림 발송",
+      "status": "resolved",
+      "riskScore": 25
+    },
+    {
+      "id": "EVT-003",
+      "timestamp": "2026-06-09T09:20:00+09:00",
+      "type": "near_miss",
+      "location": "하역구역 C3",
+      "worker": "김철수",
+      "description": "높이 2.5m 낙하 위험 — 안전망 상태 점검 필요",
+      "severity": "high",
+      "action": "즉시 현장 점검",
+      "status": "resolved",
+      "riskScore": 78
+    },
+    {
+      "id": "EVT-004",
+      "timestamp": "2026-06-09T08:30:00+09:00",
+      "type": "robot_stop",
+      "location": "포장구역 B1",
+      "device": "협동로봇 ARM-01",
+      "description": "자동 긴급 정지 — 작업자 근처 감지",
+      "severity": "medium",
+      "action": "로봇 재시작 필요",
+      "status": "resolved",
+      "riskScore": 55
+    }
+  ],
+  "riskHeatmap": {
+    "zones": [
+      {
+        "zoneId": "A1",
+        "name": "선적구역 A1",
+        "riskLevel": "low",
+        "risk": 0.15,
+        "incidents": 1,
+        "description": "PPE 위반 1건"
+      },
+      {
+        "zoneId": "A2",
+        "name": "선적구역 A2",
+        "riskLevel": "low",
+        "risk": 0.12,
+        "incidents": 0,
+        "description": "안전"
+      },
+      {
+        "zoneId": "B1",
+        "name": "포장구역 B1",
+        "riskLevel": "medium",
+        "risk": 0.35,
+        "incidents": 1,
+        "description": "로봇 정지 1건"
+      },
+      {
+        "zoneId": "B2",
+        "name": "포장구역 B2",
+        "riskLevel": "high",
+        "risk": 0.68,
+        "incidents": 1,
+        "description": "충돌 위험 1건"
+      },
+      {
+        "zoneId": "B3",
+        "name": "포장구역 B3",
+        "riskLevel": "low",
+        "risk": 0.18,
+        "incidents": 0,
+        "description": "안전"
+      },
+      {
+        "zoneId": "C1",
+        "name": "하역구역 C1",
+        "riskLevel": "low",
+        "risk": 0.22,
+        "incidents": 0,
+        "description": "안전"
+      },
+      {
+        "zoneId": "C2",
+        "name": "하역구역 C2",
+        "riskLevel": "medium",
+        "risk": 0.42,
+        "incidents": 0,
+        "description": "낙하 위험 지역"
+      },
+      {
+        "zoneId": "C3",
+        "name": "하역구역 C3",
+        "riskLevel": "high",
+        "risk": 0.75,
+        "incidents": 1,
+        "description": "낙하 위험 1건"
+      }
+    ]
+  },
+  "robotBlackbox": {
+    "availableRecordings": 3,
+    "recordings": [
+      {
+        "id": "BB-001",
+        "robotId": "ROBOT-001",
+        "timestamp": "2026-06-09T14:10:00+09:00",
+        "location": "포장구역 B2",
+        "duration": "30초",
+        "frameCount": 900,
+        "resolution": "1920x1080",
+        "status": "saved",
+        "incidentType": "충돌 회피",
+        "severity": "medium"
+      },
+      {
+        "id": "BB-002",
+        "robotId": "ROBOT-002",
+        "timestamp": "2026-06-09T11:45:00+09:00",
+        "location": "선적구역 A1",
+        "duration": "30초",
+        "frameCount": 900,
+        "resolution": "1920x1080",
+        "status": "saved",
+        "incidentType": "작업자 감지",
+        "severity": "low"
+      },
+      {
+        "id": "BB-003",
+        "robotId": "ROBOT-001",
+        "timestamp": "2026-06-09T08:30:00+09:00",
+        "location": "포장구역 B1",
+        "duration": "30초",
+        "frameCount": 900,
+        "resolution": "1920x1080",
+        "status": "saved",
+        "incidentType": "긴급 정지",
+        "severity": "medium"
+      }
+    ],
+    "detailedReplay": [
+      {
+        "id": "BB-001",
+        "robotId": "ARM-01",
+        "deviceName": "협동로봇 ARM-01",
+        "timestamp": "2026-06-09T14:10:00+09:00",
+        "location": "포장구역 B2",
+        "site": "인천 물류센터",
+        "incidentType": "근접 위험",
+        "duration": 30,
+        "ttc": 0.8,
+        "frames": [
+          {
+            "t": -30,
+            "view": "작업자 진입 (안전구역 외, 거리 8m)",
+            "command": "포장 작업 이동 명령 (속도 1.2m/s)",
+            "judgment": "안전 — 작업자 거리 충분",
+            "action": "이동 계속"
+          },
+          {
+            "t": -20,
+            "view": "작업자 5m 거리, 로봇 경로 상",
+            "command": "현재 경로 유지 (속도 1.2m/s)",
+            "judgment": "주의 — 거리 감소 추적",
+            "action": "이동 계속 + 거리 모니터링"
+          },
+          {
+            "t": -10,
+            "view": "작업자 2.3m 거리, 충돌 경로 진입",
+            "command": "감속 요청 (속도 0.6m/s)",
+            "judgment": "임계 거리 진입 — 위험도 상승",
+            "action": "감속 시작"
+          },
+          {
+            "t": -5,
+            "view": "작업자 1.2m 거리, 충돌 TTC 4초",
+            "command": "급감속 (속도 0.2m/s)",
+            "judgment": "위험 상태 ⚠ — 즉각 대응 필요",
+            "action": "급감속 지속"
+          },
+          {
+            "t": 0,
+            "view": "작업자 0.8m 거리, 로봇 정지",
+            "command": "긴급 정지 완료",
+            "judgment": "사고 회피 성공",
+            "action": "완전 정지 (TTC 0.8초 여유)"
+          }
+        ]
+      },
+      {
+        "id": "BB-002",
+        "robotId": "ARM-02",
+        "deviceName": "협동로봇 ARM-02",
+        "timestamp": "2026-06-09T11:45:00+09:00",
+        "location": "선적구역 A1",
+        "site": "인천 물류센터",
+        "incidentType": "작업자 감지",
+        "duration": 30,
+        "ttc": 3.5,
+        "frames": [
+          {
+            "t": -30,
+            "view": "작업자 선적구역 A1 진입 (안전 거리 4m)",
+            "command": "패킹 작업 이동",
+            "judgment": "안전 — 정상 작업 영역",
+            "action": "이동 계속"
+          },
+          {
+            "t": -20,
+            "view": "작업자 2.5m 거리",
+            "command": "경로 유지",
+            "judgment": "안전 — 협력 작업 영역",
+            "action": "이동 유지"
+          },
+          {
+            "t": -10,
+            "view": "작업자 1.8m 거리, 양쪽 물건 들어올림",
+            "command": "감속 (속도 0.8m/s)",
+            "judgment": "주의 — 작업자 시야 제한",
+            "action": "감속"
+          },
+          {
+            "t": -3,
+            "view": "작업자 1.2m 거리, 로봇 바라봄",
+            "command": "속도 유지 (0.8m/s)",
+            "judgment": "안전 — 작업자 인식",
+            "action": "지속 감속 + 경고음"
+          },
+          {
+            "t": 0,
+            "view": "작업자 후퇴, 로봇 계속 이동",
+            "command": "정상 속도 복구",
+            "judgment": "상황 정상화",
+            "action": "정상 작업 재개"
+          }
+        ]
+      },
+      {
+        "id": "BB-003",
+        "robotId": "ARM-01",
+        "deviceName": "협동로봇 ARM-01",
+        "timestamp": "2026-06-09T08:30:00+09:00",
+        "location": "포장구역 B1",
+        "site": "인천 물류센터",
+        "incidentType": "긴급 정지 트리거",
+        "duration": 30,
+        "ttc": 1.2,
+        "frames": [
+          {
+            "t": -30,
+            "view": "포장 작업 진행 중, 작업자 거리 6m",
+            "command": "자동 포장 사이클 (속도 1.0m/s)",
+            "judgment": "정상 작동 중",
+            "action": "작업 계속"
+          },
+          {
+            "t": -20,
+            "view": "작업자 갑자기 영역 진입 (거리 3m)",
+            "command": "자동 사이클 유지",
+            "judgment": "예상치 못한 진입 감지",
+            "action": "즉시 센서 확인"
+          },
+          {
+            "t": -10,
+            "view": "작업자 1.5m 거리, 충돌 경로",
+            "command": "즉시 감속",
+            "judgment": "위험 → 긴급 정지 신호",
+            "action": "감속 신호 전송"
+          },
+          {
+            "t": -2,
+            "view": "작업자 1.0m 거리, 로봇 감속 중",
+            "command": "긴급 정지 명령 (E-STOP)",
+            "judgment": "최후의 안전 장치 작동",
+            "action": "즉시 정지"
+          },
+          {
+            "t": 0,
+            "view": "로봇 완전 정지, 작업자 안전",
+            "command": "전원 차단 대기",
+            "judgment": "안전 확보",
+            "action": "정지 상태 유지 (수동 재개 필요)"
+          }
+        ]
+      }
+    ]
+  },
+  "myEsgReport": {
+    "quarter": "2분기 2026",
+    "mySite": "인천 물류센터",
+    "siteCode": "SITE-001",
+    "safetyCard": {
+      "overallScore": 95,
+      "scoreColor": "green",
+      "message": "당신의 현장은 매우 안전합니다",
+      "messageEng": "Your site maintains excellent safety standards",
+      "metrics": [
+        {
+          "label": "보호구(PPE) 준수율",
+          "value": "98%",
+          "trend": "+2%",
+          "status": "excellent"
+        },
+        {
+          "label": "아차사고(Near Miss)",
+          "value": "5건/월",
+          "trend": "-30%",
+          "status": "excellent"
+        },
+        {
+          "label": "중대재해",
+          "value": "0건",
+          "days": 487,
+          "status": "excellent"
+        }
+      ]
+    },
+    "availableReports": [
+      {
+        "id": "RPT-2분기-2026-ESG",
+        "title": "분기별 안전 요약 (ESG)",
+        "description": "PPE 준수율, 아차사고, 중대재해 현황 등 핵심 안전지표",
+        "quarter": "2분기 2026",
+        "issued": "2026-06-01",
+        "status": "ready",
+        "downloadUrl": "#"
+      },
+      {
+        "id": "RPT-2분기-2026-CERT",
+        "title": "증빙 원장 다운로드",
+        "description": "Hash체인으로 서명된 안전 증빙 문서 (중대재해처벌법 준수 증명)",
+        "quarter": "2분기 2026",
+        "issued": "2026-06-01",
+        "status": "ready",
+        "hash": "a4f7b2e9c1d5",
+        "downloadUrl": "#"
+      },
+      {
+        "id": "RPT-1분기-2026-ESG",
+        "title": "분기별 안전 요약 (ESG)",
+        "description": "1분기 2026 현장 안전 성과 요약",
+        "quarter": "1분기 2026",
+        "issued": "2026-03-15",
+        "status": "archived",
+        "downloadUrl": "#"
+      },
+      {
+        "id": "RPT-4분기-2025-BOARD",
+        "title": "이사회 보고 요약",
+        "description": "경영진·이사회 대상 안전경영 성과 보고서",
+        "quarter": "4분기 2025",
+        "issued": "2025-12-20",
+        "status": "archived",
+        "downloadUrl": "#"
+      }
+    ],
+    "safetyGrade": {
+      "current": "A",
+      "trend": "stable",
+      "message": "분기별 안전 등급: A (탁월함)",
+      "history": [
+        { "quarter": "2분기 2026", "grade": "A" },
+        { "quarter": "1분기 2026", "grade": "A" },
+        { "quarter": "4분기 2025", "grade": "A" },
+        { "quarter": "3분기 2025", "grade": "B+" }
+      ]
+    }
+  }
+}</script>
+
+
+
+  <div class="MRX-container">
+    <!-- Header -->
+    <div style="position: relative; margin-bottom: 24px;">
+      <h1>🔒 물리 인공지능 안전 플랫폼 — LV3</h1>
+    </div>
+
+    <div class="MRX-content">
+      <!-- User: Safety Overview -->
+      <div style="margin-bottom: 24px;">
+        <h2>📍 내 현장 안전 현황</h2>
+        <div class="kpi-bar">
+          <div class="kpi-card">
+            <div class="label">현장명</div>
+            <div class="value" style="font-size: 1.2rem; color: #7df0c8;">인천 물류센터</div>
+            <div class="trend">🟢 정상</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">안전 점수</div>
+            <div class="value" style="color: #7ef0be;">95%</div>
+            <div class="trend">매우 우수</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">보호구 준수율</div>
+            <div class="value">98%</div>
+            <div class="trend">+2%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">오늘 위험 건수</div>
+            <div class="value">2</div>
+            <div class="trend">진행 중</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- User: 현장 SVG 지도 — 8 구역 평면도 + 로봇·작업자 실시간 위치 -->
+      <div class="svg-map-container" style="padding: 24px">
+        <h3 style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          🗺️ 현장 지도 — 인천 물류센터 (8개 구역)
+          <span style="font-size:12px;font-weight:500;color:#9fb8db;padding:3px 10px;border-radius:99px;background:rgba(124,229,255,0.10);border:1px solid rgba(124,229,255,0.32)">실시간 · 5초 갱신</span>
+        </h3>
+        <div style="display:flex;gap:18px;align-items:stretch;flex-wrap:wrap">
+          <!-- SVG 평면도 -->
+          <div style="flex:1 1 640px;min-width:480px;background:radial-gradient(ellipse at center, #0e2540 0%, #06101c 80%);border-radius:12px;border:1px solid rgba(125,240,200,0.25);overflow:hidden;position:relative">
+            <svg viewBox="0 0 800 460" style="width:100%;height:auto;display:block">
+              <defs>
+                <filter id="zglow"><feGaussianBlur stdDeviation="4"/></filter>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(139,183,231,0.10)" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="800" height="460" fill="url(#grid)"/>
+
+              <!-- 선적구역 A 라인 (좌측 상단) -->
+              <g>
+                <rect x="40" y="40" width="170" height="120" rx="8" fill="rgba(126,240,200,0.12)" stroke="#7df0c8" stroke-width="2"/>
+                <text x="125" y="68" text-anchor="middle" fill="#7df0c8" font-size="14" font-weight="800">선적구역 A1</text>
+                <text x="125" y="92" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟢</text>
+                <text x="125" y="125" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">저위험 · PPE 100%</text>
+                <text x="125" y="145" text-anchor="middle" fill="#9fb8db" font-size="11">작업자 4명 · 로봇 2대</text>
+
+                <rect x="220" y="40" width="170" height="120" rx="8" fill="rgba(126,240,200,0.12)" stroke="#7df0c8" stroke-width="2"/>
+                <text x="305" y="68" text-anchor="middle" fill="#7df0c8" font-size="14" font-weight="800">선적구역 A2</text>
+                <text x="305" y="92" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟢</text>
+                <text x="305" y="125" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">저위험 · 정상</text>
+                <text x="305" y="145" text-anchor="middle" fill="#9fb8db" font-size="11">작업자 3명 · 로봇 1대</text>
+              </g>
+
+              <!-- 포장구역 B 라인 (중앙) -->
+              <g>
+                <rect x="40" y="180" width="170" height="120" rx="8" fill="rgba(255,184,119,0.12)" stroke="#ffb877" stroke-width="2"/>
+                <text x="125" y="208" text-anchor="middle" fill="#ffb877" font-size="14" font-weight="800">포장구역 B1</text>
+                <text x="125" y="232" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟡</text>
+                <text x="125" y="265" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">중위험 · 알람 1건</text>
+                <text x="125" y="285" text-anchor="middle" fill="#9fb8db" font-size="11">긴급정지 발생 08:30</text>
+
+                <rect x="220" y="180" width="170" height="120" rx="8" fill="rgba(255,71,87,0.16)" stroke="#ff5468" stroke-width="2.5"/>
+                <text x="305" y="208" text-anchor="middle" fill="#ff5468" font-size="14" font-weight="800">포장구역 B2</text>
+                <!-- 위험 펄스 영역 -->
+                <circle cx="305" cy="232" r="14" fill="#ff5468" filter="url(#zglow)"><animate attributeName="r" values="12;18;12" dur="1.2s" repeatCount="indefinite"/></circle>
+                <text x="305" y="237" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">⚠</text>
+                <text x="305" y="265" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">고위험 · TTC 2초</text>
+                <text x="305" y="285" text-anchor="middle" fill="#ffd2db" font-size="11">충돌 위험 감지 14:10</text>
+
+                <rect x="400" y="180" width="170" height="120" rx="8" fill="rgba(126,240,200,0.12)" stroke="#7df0c8" stroke-width="2"/>
+                <text x="485" y="208" text-anchor="middle" fill="#7df0c8" font-size="14" font-weight="800">포장구역 B3</text>
+                <text x="485" y="232" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟢</text>
+                <text x="485" y="265" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">저위험 · 정상</text>
+                <text x="485" y="285" text-anchor="middle" fill="#9fb8db" font-size="11">작업자 2명 · 로봇 1대</text>
+              </g>
+
+              <!-- 하역구역 C 라인 (우측 + 하단) -->
+              <g>
+                <rect x="580" y="40" width="180" height="120" rx="8" fill="rgba(126,240,200,0.12)" stroke="#7df0c8" stroke-width="2"/>
+                <text x="670" y="68" text-anchor="middle" fill="#7df0c8" font-size="14" font-weight="800">하역구역 C1</text>
+                <text x="670" y="92" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟢</text>
+                <text x="670" y="125" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">저위험 · 정상</text>
+                <text x="670" y="145" text-anchor="middle" fill="#9fb8db" font-size="11">작업자 5명</text>
+
+                <rect x="580" y="180" width="180" height="120" rx="8" fill="rgba(255,184,119,0.12)" stroke="#ffb877" stroke-width="2"/>
+                <text x="670" y="208" text-anchor="middle" fill="#ffb877" font-size="14" font-weight="800">하역구역 C2</text>
+                <text x="670" y="232" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟡</text>
+                <text x="670" y="265" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">중위험 · 알람 2건</text>
+                <text x="670" y="285" text-anchor="middle" fill="#9fb8db" font-size="11">낙하 위험 감지 09:20</text>
+
+                <rect x="40" y="320" width="350" height="100" rx="8" fill="rgba(255,71,87,0.14)" stroke="#ff5468" stroke-width="2.5"/>
+                <text x="215" y="348" text-anchor="middle" fill="#ff5468" font-size="14" font-weight="800">하역구역 C3 (고위험)</text>
+                <circle cx="215" cy="376" r="14" fill="#ff5468" filter="url(#zglow)"><animate attributeName="r" values="12;18;12" dur="1.2s" repeatCount="indefinite"/></circle>
+                <text x="215" y="381" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">⚠</text>
+                <text x="215" y="406" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">긴급 — 낙하 사고 가능성 65%</text>
+
+                <rect x="400" y="320" width="360" height="100" rx="8" fill="rgba(126,240,200,0.12)" stroke="#7df0c8" stroke-width="2"/>
+                <text x="580" y="348" text-anchor="middle" fill="#7df0c8" font-size="14" font-weight="800">통로 / 휴게실 (정상)</text>
+                <text x="580" y="378" text-anchor="middle" fill="#eaf3ff" font-size="22" font-weight="900">🟢</text>
+                <text x="580" y="406" text-anchor="middle" fill="#dbeaff" font-size="12" font-weight="700">작업자 휴식 중 · 6명</text>
+              </g>
+
+              <!-- 로봇 위치 마커 -->
+              <g>
+                <circle cx="125" cy="100" r="7" fill="#7ce5ff" filter="url(#zglow)"/>
+                <circle cx="285" cy="100" r="7" fill="#7ce5ff" filter="url(#zglow)"/>
+                <circle cx="125" cy="240" r="7" fill="#c79bff" filter="url(#zglow)"/>
+                <circle cx="305" cy="240" r="9" fill="#ff5468" filter="url(#zglow)"><animate attributeName="r" values="7;11;7" dur="1.4s" repeatCount="indefinite"/></circle>
+                <circle cx="485" cy="240" r="7" fill="#7ce5ff" filter="url(#zglow)"/>
+              </g>
+
+              <!-- 범례 -->
+              <g transform="translate(20, 432)">
+                <text x="0" y="0" fill="#9fb8db" font-size="11" font-weight="700">로봇 위치:</text>
+                <circle cx="70" cy="-4" r="5" fill="#7ce5ff"/><text x="80" y="0" fill="#dbeaff" font-size="11">정상</text>
+                <circle cx="120" cy="-4" r="5" fill="#c79bff"/><text x="130" y="0" fill="#dbeaff" font-size="11">대기</text>
+                <circle cx="170" cy="-4" r="5" fill="#ff5468"/><text x="180" y="0" fill="#dbeaff" font-size="11">긴급</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 사이드 위험 요약 -->
+          <div style="flex:0 0 280px;display:flex;flex-direction:column;gap:10px">
+            <div style="padding:14px;border-radius:10px;background:rgba(126,240,200,0.10);border:1px solid #7df0c8">
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#7df0c8;font-weight:800;font-size:13px">🟢 저위험</span><b style="color:#fff;font-size:22px">5구역</b></div>
+              <div style="font-size:11.5px;color:#9fb8db;margin-top:4px">A1·A2·B3·C1·통로</div>
+            </div>
+            <div style="padding:14px;border-radius:10px;background:rgba(255,184,119,0.10);border:1px solid #ffb877">
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#ffb877;font-weight:800;font-size:13px">🟡 중위험</span><b style="color:#fff;font-size:22px">2구역</b></div>
+              <div style="font-size:11.5px;color:#9fb8db;margin-top:4px">B1 · C2 — 알람 3건</div>
+            </div>
+            <div style="padding:14px;border-radius:10px;background:rgba(255,71,87,0.14);border:1px solid #ff5468">
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:#ff5468;font-weight:800;font-size:13px">🔴 고위험</span><b style="color:#fff;font-size:22px">2구역</b></div>
+              <div style="font-size:11.5px;color:#ffd2db;margin-top:4px">B2 충돌 · C3 낙하 → 즉시 조치</div>
+            </div>
+            <div style="padding:14px;border-radius:10px;background:rgba(20,45,75,0.55);border:1px solid rgba(139,183,231,0.22);margin-top:auto;overflow:hidden">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#7ce5ff;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(139,183,231,0.15)">
+                <span style="width:8px;height:8px;border-radius:50%;background:#7df0c8;box-shadow:0 0 8px #7df0c8;animation:mrxxPulse 1.6s infinite"></span>
+                📡 실시간 모니터링
+              </div>
+              <svg viewBox="0 0 260 130" style="width:100%;height:auto;display:block">
+                <defs>
+                  <filter id="mglow"><feGaussianBlur stdDeviation="2"/></filter>
+                  <linearGradient id="signalGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#7ce5ff" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#7ce5ff" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- 로봇 행 -->
+                <g transform="translate(10, 14)">
+                  <text x="0" y="9" fill="#9fb8db" font-size="11" font-weight="700">🤖 로봇</text>
+                  <g transform="translate(60, 0)">
+                    <circle cx="0"  cy="6" r="6" fill="#7ce5ff" filter="url(#mglow)"/>
+                    <circle cx="18" cy="6" r="6" fill="#7ce5ff" filter="url(#mglow)"/>
+                    <circle cx="36" cy="6" r="6" fill="#7ce5ff" filter="url(#mglow)"/>
+                    <circle cx="54" cy="6" r="6" fill="#c79bff" filter="url(#mglow)"/>
+                    <circle cx="72" cy="6" r="6" fill="#ff5468" filter="url(#mglow)"><animate attributeName="opacity" values="1;0.3;1" dur="1s" repeatCount="indefinite"/></circle>
+                  </g>
+                  <text x="250" y="10" text-anchor="end" fill="#fff" font-size="16" font-weight="900">5대</text>
+                </g>
+
+                <!-- 작업자 행 -->
+                <g transform="translate(10, 50)">
+                  <text x="0" y="9" fill="#9fb8db" font-size="11" font-weight="700">👷 작업자</text>
+                  <g transform="translate(60, 1)">
+                    <!-- 4×5 = 20 도트 -->
+                    <g fill="#7df0c8" filter="url(#mglow)">
+                      <circle cx="0"  cy="3" r="3"/><circle cx="9"  cy="3" r="3"/><circle cx="18" cy="3" r="3"/><circle cx="27" cy="3" r="3"/><circle cx="36" cy="3" r="3"/>
+                      <circle cx="45" cy="3" r="3"/><circle cx="54" cy="3" r="3"/><circle cx="63" cy="3" r="3"/><circle cx="72" cy="3" r="3"/><circle cx="81" cy="3" r="3"/>
+                      <circle cx="0"  cy="12" r="3"/><circle cx="9"  cy="12" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="27" cy="12" r="3"/><circle cx="36" cy="12" r="3"/>
+                      <circle cx="45" cy="12" r="3"/><circle cx="54" cy="12" r="3"/><circle cx="63" cy="12" r="3"/><circle cx="72" cy="12" r="3"/><circle cx="81" cy="12" r="3"/>
+                    </g>
+                  </g>
+                  <text x="250" y="10" text-anchor="end" fill="#fff" font-size="16" font-weight="900">20명</text>
+                </g>
+
+                <!-- 카메라 + 신호 파동 -->
+                <g transform="translate(10, 90)">
+                  <text x="0" y="9" fill="#9fb8db" font-size="11" font-weight="700">📷 카메라</text>
+                  <g transform="translate(60, 2)">
+                    <!-- 카메라 막대 5개 + 신호 파동 -->
+                    <rect x="0"  y="2" width="6" height="10" fill="#ffb877" rx="1"><animate attributeName="height" values="6;14;6" dur="1.4s" repeatCount="indefinite"/></rect>
+                    <rect x="10" y="0" width="6" height="14" fill="#ffb877" rx="1"><animate attributeName="height" values="10;6;10" dur="1.6s" repeatCount="indefinite"/></rect>
+                    <rect x="20" y="3" width="6" height="9"  fill="#ffb877" rx="1"><animate attributeName="height" values="9;13;9" dur="1.2s" repeatCount="indefinite"/></rect>
+                    <rect x="30" y="1" width="6" height="12" fill="#ffb877" rx="1"><animate attributeName="height" values="12;7;12" dur="1.8s" repeatCount="indefinite"/></rect>
+                    <rect x="40" y="2" width="6" height="11" fill="#ffb877" rx="1"><animate attributeName="height" values="11;14;11" dur="1.3s" repeatCount="indefinite"/></rect>
+                    <rect x="50" y="0" width="6" height="14" fill="#ffb877" rx="1"><animate attributeName="height" values="14;9;14" dur="1.5s" repeatCount="indefinite"/></rect>
+                    <rect x="60" y="4" width="6" height="8"  fill="#ffb877" rx="1"><animate attributeName="height" values="8;13;8" dur="1.7s" repeatCount="indefinite"/></rect>
+                    <rect x="70" y="2" width="6" height="11" fill="#ffb877" rx="1"><animate attributeName="height" values="11;14;11" dur="1.1s" repeatCount="indefinite"/></rect>
+                    <rect x="80" y="1" width="6" height="12" fill="#ffb877" rx="1"><animate attributeName="height" values="12;8;12" dur="1.5s" repeatCount="indefinite"/></rect>
+                    <rect x="90" y="3" width="6" height="9"  fill="#ffb877" rx="1"><animate attributeName="height" values="9;13;9" dur="1.4s" repeatCount="indefinite"/></rect>
+                    <rect x="100" y="2" width="6" height="11" fill="#ffb877" rx="1"><animate attributeName="height" values="11;7;11" dur="1.6s" repeatCount="indefinite"/></rect>
+                    <rect x="110" y="1" width="6" height="13" fill="#ffb877" rx="1"><animate attributeName="height" values="13;8;13" dur="1.3s" repeatCount="indefinite"/></rect>
+                  </g>
+                  <text x="250" y="10" text-anchor="end" fill="#fff" font-size="16" font-weight="900">24대</text>
+                </g>
+              </svg>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(139,183,231,0.18)">
+                <span style="font-size:10.5px;color:#9fb8db">VLA 모델 활성</span>
+                <span style="font-size:10.5px;color:#7df0c8;font-weight:700">● 5초 ago</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- User: Today's Events -->
+      <h2 style="margin-top: 24px;">📋 오늘 이벤트 (4건)</h2>
+      <div class="data-section">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>시간</th>
+              <th>유형</th>
+              <th>위치</th>
+              <th>심각도</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody id="userEventsTableBody">
+            <tr onclick="openTodayEventDetail('EVT-001')" style="cursor:pointer">
+              <td>14:10</td>
+              <td>지게차 충돌 위험</td>
+              <td>포장구역 B2</td>
+              <td><span class="status-badge warning">중</span></td>
+              <td><span class="status-badge active">해결</span></td>
+            </tr>
+            <tr onclick="openTodayEventDetail('EVT-002')" style="cursor:pointer">
+              <td>11:45</td>
+              <td>안전모 미착용</td>
+              <td>선적구역 A1</td>
+              <td><span class="status-badge active">저</span></td>
+              <td><span class="status-badge active">해결</span></td>
+            </tr>
+            <tr onclick="openTodayEventDetail('EVT-003')" style="cursor:pointer">
+              <td>09:20</td>
+              <td>낙하 위험</td>
+              <td>하역구역 C3</td>
+              <td><span class="status-badge critical">고</span></td>
+              <td><span class="status-badge active">해결</span></td>
+            </tr>
+            <tr onclick="openTodayEventDetail('EVT-004')" style="cursor:pointer">
+              <td>08:30</td>
+              <td>로봇 긴급 정지</td>
+              <td>포장구역 B1</td>
+              <td><span class="status-badge warning">중</span></td>
+              <td><span class="status-badge active">해결</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- User: Charts -->
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3>📊 우리 현장 위험도 추이</h3>
+          <div id="userTrendChart" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>⚠️ 구역별 위험 분포</h3>
+          <div id="userZoneChart" class="chart-div"></div>
+        </div>
+      </div>
+
+      <!-- User: Robot Blackbox — 사건 발생 시 로봇 카메라 영상 재현 -->
+      <h2 style="margin-top: 24px;">🎥 로봇 블랙박스 재현 (3건)
+        <span style="font-size:0.7rem;color:#9fb8db;font-weight:500;margin-left:8px">사건 발생 ±10초 영상 다시 보기</span>
+      </h2>
+      <div class="data-section">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>시간</th>
+              <th>로봇</th>
+              <th>위치</th>
+              <th>유형</th>
+              <th>심각도</th>
+              <th style="text-align:center">영상</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="openBlackboxPlayer('RB-001')" style="cursor:pointer">
+              <td>14:10</td>
+              <td>협동로봇 인공지능 팔-01</td>
+              <td>포장구역 B2</td>
+              <td>충돌 회피</td>
+              <td><span class="status-badge warning">중</span></td>
+              <td style="text-align:center"><button onclick="event.stopPropagation(); openBlackboxPlayer('RB-001')" title="블랙박스 영상 재생" style="background:linear-gradient(135deg,#7ce5ff,#5bb8d4);color:#06101c;border:none;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 2px 8px rgba(124,229,255,0.35)">▶ 재생</button></td>
+            </tr>
+            <tr onclick="openBlackboxPlayer('RB-002')" style="cursor:pointer">
+              <td>11:45</td>
+              <td>협동로봇 인공지능 팔-02</td>
+              <td>선적구역 A1</td>
+              <td>작업자 감지</td>
+              <td><span class="status-badge active">저</span></td>
+              <td style="text-align:center"><button onclick="event.stopPropagation(); openBlackboxPlayer('RB-002')" title="블랙박스 영상 재생" style="background:linear-gradient(135deg,#7ce5ff,#5bb8d4);color:#06101c;border:none;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 2px 8px rgba(124,229,255,0.35)">▶ 재생</button></td>
+            </tr>
+            <tr onclick="openBlackboxPlayer('RB-003')" style="cursor:pointer">
+              <td>08:30</td>
+              <td>협동로봇 인공지능 팔-01</td>
+              <td>포장구역 B1</td>
+              <td>긴급 정지</td>
+              <td><span class="status-badge warning">중</span></td>
+              <td style="text-align:center"><button onclick="event.stopPropagation(); openBlackboxPlayer('RB-003')" title="블랙박스 영상 재생" style="background:linear-gradient(135deg,#7ce5ff,#5bb8d4);color:#06101c;border:none;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:0.3px;box-shadow:0 2px 8px rgba(124,229,255,0.35)">▶ 재생</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <script>
+        function openBlackboxPlayer(id) {
+          var meta = ({
+            'RB-001': { robot:'협동로봇 인공지능 팔-01', loc:'포장구역 B2', type:'충돌 회피', sev:'🟡 중', dur:'20초', size:'14.2 MB', ttc:'2초', wkr:'박성호' },
+            'RB-002': { robot:'협동로봇 인공지능 팔-02', loc:'선적구역 A1', type:'작업자 감지', sev:'🟢 저', dur:'18초', size:'12.8 MB', ttc:'3.5초', wkr:'이준호' },
+            'RB-003': { robot:'협동로봇 인공지능 팔-01', loc:'포장구역 B1', type:'긴급 정지', sev:'🟡 중', dur:'22초', size:'15.6 MB', ttc:'1.2초', wkr:'-' }
+          })[id] || {};
+
+          // 협동로봇 포장·선적 작업 SVG 시뮬레이션 (사용자 요청: 로봇 작업 영상)
+          var videoBlock = ''
+            + '<div class="full-row" style="grid-column:1/-1;width:100%;margin-bottom:14px">'
+            + '<div style="position:relative;width:100%;max-width:760px;margin:0 auto;background:#000;border-radius:12px;overflow:hidden;border:1px solid rgba(124,229,255,0.35);box-shadow:0 8px 28px rgba(0,0,0,0.5)">'
+            + ''
+            +   '<div style="display:flex;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at center, #1a3050 0%, #06101c 80%);position:relative;align-items:center;justify-content:center">'
+            +     '<svg viewBox="0 0 800 450" style="width:100%;height:100%">'
+            +       '<defs>'
+            +         '<filter id="glow"><feGaussianBlur stdDeviation="3"/></filter>'
+            +         '<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1a3050"/><stop offset="100%" stop-color="#06101c"/></linearGradient>'
+            +       '</defs>'
+            + ''
+            +       '<rect x="0" y="300" width="800" height="150" fill="url(#floor)"/>'
+            +       '<g stroke="rgba(139,183,231,0.18)" stroke-width="1">'
+            +         '<line x1="0" y1="320" x2="800" y2="320"/><line x1="0" y1="370" x2="800" y2="370"/>'
+            +         '<line x1="100" y1="300" x2="60" y2="450"/><line x1="300" y1="300" x2="240" y2="450"/><line x1="500" y1="300" x2="540" y2="450"/><line x1="700" y1="300" x2="760" y2="450"/>'
+            +       '</g>'
+            + ''
+            +       '<rect x="80" y="310" width="640" height="20" fill="#0e2540" stroke="#7ce5ff" stroke-width="1.5" rx="3"/>'
+            +       '<g stroke="#7ce5ff" stroke-width="1" stroke-dasharray="6 4" opacity="0.5">'
+            +         '<line x1="80" y1="320" x2="720" y2="320"><animate attributeName="stroke-dashoffset" from="0" to="-20" dur="0.6s" repeatCount="indefinite"/></line>'
+            +       '</g>'
+            + ''
+            +       '<g><rect x="100" y="285" width="28" height="22" fill="#ffb877" stroke="#fff" stroke-width="1" rx="2"><animate attributeName="x" values="100;680;100" dur="6s" repeatCount="indefinite"/></rect></g>'
+            +       '<g><rect x="240" y="285" width="28" height="22" fill="#c79bff" stroke="#fff" stroke-width="1" rx="2"><animate attributeName="x" values="240;680;240" dur="6s" repeatCount="indefinite"/></rect></g>'
+            +       '<g><rect x="380" y="285" width="28" height="22" fill="#7df0c8" stroke="#fff" stroke-width="1" rx="2"><animate attributeName="x" values="380;680;380" dur="6s" repeatCount="indefinite"/></rect></g>'
+            +       '<g><rect x="540" y="285" width="28" height="22" fill="#7ce5ff" stroke="#fff" stroke-width="1" rx="2"><animate attributeName="x" values="540;680;540" dur="6s" repeatCount="indefinite"/></rect></g>'
+            + ''
+            +       '<g transform="translate(180, 220)">'
+            +         '<rect x="-22" y="0" width="44" height="50" fill="#1f4f86" stroke="#7ce5ff" stroke-width="2" rx="4"/>'
+            +         '<line x1="0" y1="0" x2="0" y2="-50" stroke="#7ce5ff" stroke-width="6" stroke-linecap="round"/>'
+            +         '<g><line x1="0" y1="-50" x2="50" y2="-80" stroke="#7ce5ff" stroke-width="5" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 0 -50; 25 0 -50; -10 0 -50; 0 0 -50" dur="3s" repeatCount="indefinite"/></line></g>'
+            +         '<g><circle cx="50" cy="-80" r="6" fill="#ffb877"><animateTransform attributeName="transform" type="translate" values="0,0; 25,-12; 0,5; 0,0" dur="3s" repeatCount="indefinite"/></circle></g>'
+            +         '<text x="0" y="68" text-anchor="middle" fill="#7ce5ff" font-size="13" font-weight="800">📦 포장 로봇</text>'
+            +       '</g>'
+            + ''
+            +       '<g transform="translate(580, 220)">'
+            +         '<rect x="-22" y="0" width="44" height="50" fill="#1f4f86" stroke="#c79bff" stroke-width="2" rx="4"/>'
+            +         '<line x1="0" y1="0" x2="0" y2="-50" stroke="#c79bff" stroke-width="6" stroke-linecap="round"/>'
+            +         '<g><line x1="0" y1="-50" x2="-50" y2="-80" stroke="#c79bff" stroke-width="5" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 0 -50; -20 0 -50; 15 0 -50; 0 0 -50" dur="3.4s" repeatCount="indefinite"/></line></g>'
+            +         '<g><circle cx="-50" cy="-80" r="6" fill="#7df0c8"><animateTransform attributeName="transform" type="translate" values="0,0; -22,-10; 5,8; 0,0" dur="3.4s" repeatCount="indefinite"/></circle></g>'
+            +         '<text x="0" y="68" text-anchor="middle" fill="#c79bff" font-size="13" font-weight="800">🚚 선적 로봇</text>'
+            +       '</g>'
+            + ''
+            +       '<g>'
+            +         '<rect x="690" y="370" width="80" height="14" fill="#9fb8db" stroke="#dbeaff" stroke-width="1" rx="2"/>'
+            +         '<rect x="700" y="346" width="24" height="24" fill="#ffb877" stroke="#fff" stroke-width="1" rx="2"/>'
+            +         '<rect x="730" y="346" width="24" height="24" fill="#c79bff" stroke="#fff" stroke-width="1" rx="2"/>'
+            +         '<rect x="700" y="322" width="24" height="24" fill="#7df0c8" stroke="#fff" stroke-width="1" rx="2"/>'
+            +         '<rect x="730" y="322" width="24" height="24" fill="#7ce5ff" stroke="#fff" stroke-width="1" rx="2"/>'
+            +         '<text x="730" y="408" text-anchor="middle" fill="#dbeaff" font-size="11" font-weight="700">선적 팔레트</text>'
+            +       '</g>'
+            + ''
+            +       '<g>'
+            +         '<g><circle cx="380" cy="260" r="10" fill="#7df0c8"><animate attributeName="cx" values="350;420;350" dur="4s" repeatCount="indefinite"/></circle></g>'
+            +         '<g><rect x="372" y="270" width="16" height="28" fill="#7df0c8" rx="3"><animate attributeName="x" values="342;412;342" dur="4s" repeatCount="indefinite"/></rect></g>'
+            +         '<g><text x="380" y="318" text-anchor="middle" fill="#7df0c8" font-size="12" font-weight="800">👷 작업자</text><animateTransform attributeName="transform" type="translate" values="-30 0; 30 0; -30 0" dur="4s" repeatCount="indefinite"/></g>'
+            +       '</g>'
+            + ''
+            +       '<rect x="320" y="195" width="180" height="135" fill="none" stroke="#ff5468" stroke-width="2.5" stroke-dasharray="8 6" rx="6"><animate attributeName="opacity" values="0.3;1;0.3" dur="1.2s" repeatCount="indefinite"/></rect>'
+            +       '<text x="410" y="190" text-anchor="middle" fill="#ff5468" font-size="14" font-weight="800">⚠ TTC ' + (meta.ttc || '2초') + ' · 충돌 위험 감지</text>'
+            + ''
+            +       '<g><rect x="20" y="20" width="120" height="32" fill="rgba(0,0,0,0.6)" rx="4"/>'
+            +         '<circle cx="38" cy="36" r="6" fill="#ff5468"><animate attributeName="opacity" values="1;0.2;1" dur="1s" repeatCount="indefinite"/></circle>'
+            +         '<text x="52" y="40" fill="#fff" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700">REC ' + (meta.dur || '20초').replace('초','') + ':00</text></g>'
+            + ''
+            +       '<text x="780" y="32" text-anchor="end" fill="#9fb8db" font-size="12" font-weight="600">' + (meta.loc || '현장') + ' · ' + (meta.robot || 'ROBOT') + '</text>'
+            +     '</svg>'
+            +   '</div>'
+            + ''
+            +   '<div style="position:absolute;left:14px;bottom:14px;padding:7px 12px;border-radius:8px;background:rgba(6,16,28,0.78);border:1px solid rgba(124,229,255,0.45);font-size:11.5px;color:#7ce5ff;font-weight:700;backdrop-filter:blur(6px)">🎯 VLA 모델 분석 중 · ' + (meta.type || '이상 동작') + ' 감지 (TTC ' + (meta.ttc || '2초') + ')</div>'
+            + '</div></div>';
+
+          var pairs = [
+            ['영상 ID',      '<code>' + id + '</code>'],
+            ['로봇',         meta.robot || '-'],
+            ['위치',         meta.loc || '-'],
+            ['사건 유형',    meta.type || '-'],
+            ['심각도',       meta.sev || '-'],
+            ['TTC',          meta.ttc || '-'],
+            ['관련 작업자',  meta.wkr || '-'],
+            ['녹화 길이',    (meta.dur || '-') + ' (사건 ±10초)'],
+            ['파일 크기',    meta.size || '-'],
+            ['VLA 인식',     '비전 모델이 충돌 직전 패턴 자동 감지 → 로봇 동작 정지'],
+            ['저장 위치',    'Evidence Ledger · 해시 체인 보관 (변조 불가)']
+          ];
+          var actions = [
+            { label: '⬇ 영상 다운로드', kind: 'primary', onclick: "(window.MRXX && MRXX.toast('영상 다운로드 시작 ('+(/*size*/'14.2')+' MB)','info')); MRXX.closeModal();" },
+            { label: '📝 보고서 첨부',  kind: 'default', onclick: "(window.MRXX && MRXX.toast('현장 보고서에 첨부됨','success')); MRXX.closeModal();" },
+            { label: '닫기',           kind: 'default', onclick: 'MRXX.closeModal()' }
+          ];
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({
+              tag: '로봇 블랙박스',
+              title: id + ' · ' + (meta.type || '영상'),
+              sub: '사건 발생 ±10초 영상 재현 · 변조 방지 해시 체인 보관',
+              html: videoBlock + MRXX.buildGrid(pairs) + MRXX.buildActions(actions)
+            });
+          }
+        }
+        window.openBlackboxPlayer = openBlackboxPlayer;
+      </script>
+
+      <!-- User: My ESG Report -->
+      <h2 style="margin-top: 24px;">📜 나의 분기 환경·사회·지배구조(ESG) 보고</h2>
+      <div class="data-section">
+        <h3 style="color: #7df0c8; margin-top: 0;">🏆 안전 점수: A (탁월)</h3>
+        <table class="data-table">
+          <tbody>
+            <tr>
+              <td style="font-weight: 600;">개인보호장비(PPE) 준수율</td>
+              <td><span class="percent-text">98%</span></td>
+              <td style="color: #7ef0be;">+2%</td>
+            </tr>
+            <tr>
+              <td style="font-weight: 600;">아차사고</td>
+              <td><span class="percent-text">5건/월</span></td>
+              <td style="color: #7ef0be;">-30%</td>
+            </tr>
+            <tr>
+              <td style="font-weight: 600;">중대재해</td>
+              <td><span class="percent-text">0건</span></td>
+              <td style="color: #7ef0be;">487일 지속</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top: 16px; display: flex; gap: 12px;">
+          <button class="btn btn-primary" style="flex: 1;">📥 2분기 2026 환경·사회·지배구조(ESG) 요약 다운로드</button>
+          <button class="btn" style="flex: 1;">📑 증빙 원장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // LV3 User Page Script
+    // ============================================================
+
+    let userPageData = null;
+
+    // 데이터 로드
+    async function loadData() {
+      try {
+        const userRes = await fetch('../assets/data/lv3-user.json');
+        userPageData = await userRes.json();
+        window.__lv3Data = userPageData;
+        renderUserPage();
+      } catch (error) {
+        console.error('데이터 로드 실패:', error);
+      }
+    }
+
+    // 오늘 이벤트 상세 팝업 (MRXX 그리드)
+    function openTodayEventDetail(eventId) {
+      var data = window.__lv3Data || userPageData || {};
+      var events = data.todayEvents || [];
+      var ev = events.find(function(e){ return e.id === eventId; });
+      if (!ev) {
+        ev = { id: eventId, type: '-', location: '-', worker: '-', description: '상세 데이터 없음', severity: '-', action: '-', status: '-', riskScore: 0, timestamp: '' };
+      }
+      var typeLabel = ({
+        near_miss: '🟡 아차사고 (Near Miss)',
+        ppe_violation: '🟠 PPE 위반 (보호장비 미착용)',
+        fall_risk: '🔴 낙하 위험',
+        robot_stop: '🤖 로봇 긴급 정지',
+        collision: '⚠️ 충돌',
+      })[ev.type] || ev.type;
+      var sevLabel = ev.severity === 'high' ? '🔴 고' : ev.severity === 'medium' ? '🟡 중' : ev.severity === 'low' ? '🟢 저' : ev.severity;
+      var statusLabel = ev.status === 'resolved' ? '✅ 해결' : ev.status === 'investigating' ? '🔍 조사 중' : ev.status === 'open' ? '⏳ 대응 중' : ev.status;
+      var time = ev.timestamp ? new Date(ev.timestamp).toLocaleString('ko-KR') : '-';
+
+      var pairs = [
+        ['이벤트 ID',  '<code>' + ev.id + '</code>'],
+        ['유형',       typeLabel],
+        ['발생 시각',  time],
+        ['위치/구역',  ev.location || '-'],
+        ['관련 작업자', ev.worker || '-'],
+        ['상세 내용',   ev.description || '-'],
+        ['심각도',      sevLabel],
+        ['리스크 점수', (ev.riskScore || 0) + ' / 100'],
+        ['조치 내역',   ev.action || '-'],
+        ['상태',        statusLabel],
+        ['VLA 판단',    'Vision-Language-Action 모델이 영상에서 위험 패턴 자동 인식 → 즉시 알림'],
+        ['블랙박스 재현', '<a href="#" onclick="alert(\'블랙박스 영상 재생 — 데모\'); return false;" style="color:#7ce5ff;text-decoration:underline">▶ 영상 재생</a>']
+      ];
+      var actions = [
+        { label: '🎬 블랙박스 재생', kind: 'primary', onclick: "(window.MRXX ? MRXX.toast('블랙박스 영상 재생','info') : alert('블랙박스 영상 재생')); MRXX.closeModal();" },
+        { label: '📝 보고서 작성',   kind: 'default', onclick: "(window.MRXX ? MRXX.toast('보고서 작성 화면','info') : alert('보고서 작성 화면')); MRXX.closeModal();" },
+        { label: '닫기',             kind: 'default', onclick: 'MRXX.closeModal()' }
+      ];
+      if (window.MRXX && MRXX.openModal) {
+        MRXX.openModal({
+          tag: '현장 이벤트 상세',
+          title: ev.description || ('이벤트 ' + ev.id),
+          sub: '발생 위치·시각·VLA 판단·조치 내역',
+          html: MRXX.buildGrid(pairs) + MRXX.buildActions(actions)
+        });
+      }
+    }
+    window.openTodayEventDetail = openTodayEventDetail;
+
+    // ========== USER PAGE ==========
+    function renderUserPage() {
+      if (!userPageData) return;
+
+      // 차트 렌더링
+      renderUserTrendChart();
+      renderUserZoneChart();
+    }
+
+    function renderUserTrendChart() {
+      const chartDiv = document.getElementById('userTrendChart');
+      if (!chartDiv) return;
+
+      const chart = echarts.init(chartDiv);
+      const option = {
+        color: ['#7df0c8'],
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: ['월', '화', '수', '목', '금', '토'] },
+        yAxis: { type: 'value' },
+        series: [{
+          name: '위험도',
+          type: 'line',
+          data: [25, 22, 28, 20, 15, 12],
+          smooth: true
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    function renderUserZoneChart() {
+      const chartDiv = document.getElementById('userZoneChart');
+      if (!chartDiv) return;
+
+      const chart = echarts.init(chartDiv);
+      const option = {
+        tooltip: { trigger: 'item', formatter: '{b}<br/>{c}구역 ({d}%)' },
+        legend: {
+          orient: 'horizontal', top: 'bottom',
+          textStyle: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 },
+          itemWidth: 14, itemHeight: 10, itemGap: 18,
+          data: ['🟢 저위험', '🟡 중위험', '🔴 고위험']
+        },
+        series: [{
+          name: '위험 분포',
+          type: 'pie',
+          radius: ['48%', '72%'],
+          center: ['50%', '46%'],
+          avoidLabelOverlap: true,
+          data: [
+            { value: 35, name: '🟢 저위험', itemStyle: { color: '#7df0c8' } },
+            { value: 25, name: '🟡 중위험', itemStyle: { color: '#ffb877' } },
+            { value: 15, name: '🔴 고위험', itemStyle: { color: '#ff5468' } }
+          ],
+          label: {
+            show: true, color: '#eaf3ff', fontSize: 14, fontWeight: 800,
+            formatter: '{b}\n{c}구역 ({d}%)',
+            lineHeight: 18
+          },
+          labelLine: { show: true, length: 12, length2: 8, lineStyle: { color: 'rgba(139,183,231,0.5)' } },
+          emphasis: {
+            scale: true, scaleSize: 8,
+            itemStyle: { shadowBlur: 14, shadowColor: 'rgba(124,229,255,0.45)' }
+          }
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    // 초기화
+    loadData();
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

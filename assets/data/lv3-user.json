@@ -1,0 +1,404 @@
+{
+  "metadata": {
+    "lv": 3,
+    "persona": "user",
+    "title": "물리 AI·현장 리스크 — 사용자뷰",
+    "description": "내 현장의 오늘 위험도·Near Miss·로봇 정지 한눈에 확인·대응",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "siteSafetyOverview": {
+    "mySite": "인천 물류센터",
+    "siteCode": "SITE-001",
+    "ppeCompliance": "98%",
+    "dangerousZoneEntries": 1,
+    "nearMissCount": 2,
+    "robotStops": 1,
+    "riskRating": "LOW"
+  },
+  "todayEvents": [
+    {
+      "id": "EVT-001",
+      "timestamp": "2026-06-09T14:10:00+09:00",
+      "type": "near_miss",
+      "location": "포장구역 B2",
+      "worker": "박성호",
+      "description": "지게차와 작업자 충돌 위험 — 거리 1.2m, TTC 2초",
+      "severity": "medium",
+      "action": "알림 발송",
+      "status": "resolved",
+      "riskScore": 65
+    },
+    {
+      "id": "EVT-002",
+      "timestamp": "2026-06-09T11:45:00+09:00",
+      "type": "ppe_violation",
+      "location": "선적구역 A1",
+      "worker": "이준호",
+      "description": "안전모 미착용 감지 — 2분 지속",
+      "severity": "low",
+      "action": "경고 알림 발송",
+      "status": "resolved",
+      "riskScore": 25
+    },
+    {
+      "id": "EVT-003",
+      "timestamp": "2026-06-09T09:20:00+09:00",
+      "type": "near_miss",
+      "location": "하역구역 C3",
+      "worker": "김철수",
+      "description": "높이 2.5m 낙하 위험 — 안전망 상태 점검 필요",
+      "severity": "high",
+      "action": "즉시 현장 점검",
+      "status": "resolved",
+      "riskScore": 78
+    },
+    {
+      "id": "EVT-004",
+      "timestamp": "2026-06-09T08:30:00+09:00",
+      "type": "robot_stop",
+      "location": "포장구역 B1",
+      "device": "협동로봇 ARM-01",
+      "description": "자동 긴급 정지 — 작업자 근처 감지",
+      "severity": "medium",
+      "action": "로봇 재시작 필요",
+      "status": "resolved",
+      "riskScore": 55
+    }
+  ],
+  "riskHeatmap": {
+    "zones": [
+      {
+        "zoneId": "A1",
+        "name": "선적구역 A1",
+        "riskLevel": "low",
+        "risk": 0.15,
+        "incidents": 1,
+        "description": "PPE 위반 1건"
+      },
+      {
+        "zoneId": "A2",
+        "name": "선적구역 A2",
+        "riskLevel": "low",
+        "risk": 0.12,
+        "incidents": 0,
+        "description": "안전"
+      },
+      {
+        "zoneId": "B1",
+        "name": "포장구역 B1",
+        "riskLevel": "medium",
+        "risk": 0.35,
+        "incidents": 1,
+        "description": "로봇 정지 1건"
+      },
+      {
+        "zoneId": "B2",
+        "name": "포장구역 B2",
+        "riskLevel": "high",
+        "risk": 0.68,
+        "incidents": 1,
+        "description": "충돌 위험 1건"
+      },
+      {
+        "zoneId": "B3",
+        "name": "포장구역 B3",
+        "riskLevel": "low",
+        "risk": 0.18,
+        "incidents": 0,
+        "description": "안전"
+      },
+      {
+        "zoneId": "C1",
+        "name": "하역구역 C1",
+        "riskLevel": "low",
+        "risk": 0.22,
+        "incidents": 0,
+        "description": "안전"
+      },
+      {
+        "zoneId": "C2",
+        "name": "하역구역 C2",
+        "riskLevel": "medium",
+        "risk": 0.42,
+        "incidents": 0,
+        "description": "낙하 위험 지역"
+      },
+      {
+        "zoneId": "C3",
+        "name": "하역구역 C3",
+        "riskLevel": "high",
+        "risk": 0.75,
+        "incidents": 1,
+        "description": "낙하 위험 1건"
+      }
+    ]
+  },
+  "robotBlackbox": {
+    "availableRecordings": 3,
+    "recordings": [
+      {
+        "id": "BB-001",
+        "robotId": "ROBOT-001",
+        "timestamp": "2026-06-09T14:10:00+09:00",
+        "location": "포장구역 B2",
+        "duration": "30초",
+        "frameCount": 900,
+        "resolution": "1920x1080",
+        "status": "saved",
+        "incidentType": "충돌 회피",
+        "severity": "medium"
+      },
+      {
+        "id": "BB-002",
+        "robotId": "ROBOT-002",
+        "timestamp": "2026-06-09T11:45:00+09:00",
+        "location": "선적구역 A1",
+        "duration": "30초",
+        "frameCount": 900,
+        "resolution": "1920x1080",
+        "status": "saved",
+        "incidentType": "작업자 감지",
+        "severity": "low"
+      },
+      {
+        "id": "BB-003",
+        "robotId": "ROBOT-001",
+        "timestamp": "2026-06-09T08:30:00+09:00",
+        "location": "포장구역 B1",
+        "duration": "30초",
+        "frameCount": 900,
+        "resolution": "1920x1080",
+        "status": "saved",
+        "incidentType": "긴급 정지",
+        "severity": "medium"
+      }
+    ],
+    "detailedReplay": [
+      {
+        "id": "BB-001",
+        "robotId": "ARM-01",
+        "deviceName": "협동로봇 ARM-01",
+        "timestamp": "2026-06-09T14:10:00+09:00",
+        "location": "포장구역 B2",
+        "site": "인천 물류센터",
+        "incidentType": "근접 위험",
+        "duration": 30,
+        "ttc": 0.8,
+        "frames": [
+          {
+            "t": -30,
+            "view": "작업자 진입 (안전구역 외, 거리 8m)",
+            "command": "포장 작업 이동 명령 (속도 1.2m/s)",
+            "judgment": "안전 — 작업자 거리 충분",
+            "action": "이동 계속"
+          },
+          {
+            "t": -20,
+            "view": "작업자 5m 거리, 로봇 경로 상",
+            "command": "현재 경로 유지 (속도 1.2m/s)",
+            "judgment": "주의 — 거리 감소 추적",
+            "action": "이동 계속 + 거리 모니터링"
+          },
+          {
+            "t": -10,
+            "view": "작업자 2.3m 거리, 충돌 경로 진입",
+            "command": "감속 요청 (속도 0.6m/s)",
+            "judgment": "임계 거리 진입 — 위험도 상승",
+            "action": "감속 시작"
+          },
+          {
+            "t": -5,
+            "view": "작업자 1.2m 거리, 충돌 TTC 4초",
+            "command": "급감속 (속도 0.2m/s)",
+            "judgment": "위험 상태 ⚠ — 즉각 대응 필요",
+            "action": "급감속 지속"
+          },
+          {
+            "t": 0,
+            "view": "작업자 0.8m 거리, 로봇 정지",
+            "command": "긴급 정지 완료",
+            "judgment": "사고 회피 성공",
+            "action": "완전 정지 (TTC 0.8초 여유)"
+          }
+        ]
+      },
+      {
+        "id": "BB-002",
+        "robotId": "ARM-02",
+        "deviceName": "협동로봇 ARM-02",
+        "timestamp": "2026-06-09T11:45:00+09:00",
+        "location": "선적구역 A1",
+        "site": "인천 물류센터",
+        "incidentType": "작업자 감지",
+        "duration": 30,
+        "ttc": 3.5,
+        "frames": [
+          {
+            "t": -30,
+            "view": "작업자 선적구역 A1 진입 (안전 거리 4m)",
+            "command": "패킹 작업 이동",
+            "judgment": "안전 — 정상 작업 영역",
+            "action": "이동 계속"
+          },
+          {
+            "t": -20,
+            "view": "작업자 2.5m 거리",
+            "command": "경로 유지",
+            "judgment": "안전 — 협력 작업 영역",
+            "action": "이동 유지"
+          },
+          {
+            "t": -10,
+            "view": "작업자 1.8m 거리, 양쪽 물건 들어올림",
+            "command": "감속 (속도 0.8m/s)",
+            "judgment": "주의 — 작업자 시야 제한",
+            "action": "감속"
+          },
+          {
+            "t": -3,
+            "view": "작업자 1.2m 거리, 로봇 바라봄",
+            "command": "속도 유지 (0.8m/s)",
+            "judgment": "안전 — 작업자 인식",
+            "action": "지속 감속 + 경고음"
+          },
+          {
+            "t": 0,
+            "view": "작업자 후퇴, 로봇 계속 이동",
+            "command": "정상 속도 복구",
+            "judgment": "상황 정상화",
+            "action": "정상 작업 재개"
+          }
+        ]
+      },
+      {
+        "id": "BB-003",
+        "robotId": "ARM-01",
+        "deviceName": "협동로봇 ARM-01",
+        "timestamp": "2026-06-09T08:30:00+09:00",
+        "location": "포장구역 B1",
+        "site": "인천 물류센터",
+        "incidentType": "긴급 정지 트리거",
+        "duration": 30,
+        "ttc": 1.2,
+        "frames": [
+          {
+            "t": -30,
+            "view": "포장 작업 진행 중, 작업자 거리 6m",
+            "command": "자동 포장 사이클 (속도 1.0m/s)",
+            "judgment": "정상 작동 중",
+            "action": "작업 계속"
+          },
+          {
+            "t": -20,
+            "view": "작업자 갑자기 영역 진입 (거리 3m)",
+            "command": "자동 사이클 유지",
+            "judgment": "예상치 못한 진입 감지",
+            "action": "즉시 센서 확인"
+          },
+          {
+            "t": -10,
+            "view": "작업자 1.5m 거리, 충돌 경로",
+            "command": "즉시 감속",
+            "judgment": "위험 → 긴급 정지 신호",
+            "action": "감속 신호 전송"
+          },
+          {
+            "t": -2,
+            "view": "작업자 1.0m 거리, 로봇 감속 중",
+            "command": "긴급 정지 명령 (E-STOP)",
+            "judgment": "최후의 안전 장치 작동",
+            "action": "즉시 정지"
+          },
+          {
+            "t": 0,
+            "view": "로봇 완전 정지, 작업자 안전",
+            "command": "전원 차단 대기",
+            "judgment": "안전 확보",
+            "action": "정지 상태 유지 (수동 재개 필요)"
+          }
+        ]
+      }
+    ]
+  },
+  "myEsgReport": {
+    "quarter": "Q2 2026",
+    "mySite": "인천 물류센터",
+    "siteCode": "SITE-001",
+    "safetyCard": {
+      "overallScore": 95,
+      "scoreColor": "green",
+      "message": "당신의 현장은 매우 안전합니다",
+      "messageEng": "Your site maintains excellent safety standards",
+      "metrics": [
+        {
+          "label": "보호구(PPE) 준수율",
+          "value": "98%",
+          "trend": "+2%",
+          "status": "excellent"
+        },
+        {
+          "label": "아차사고(Near Miss)",
+          "value": "5건/월",
+          "trend": "-30%",
+          "status": "excellent"
+        },
+        {
+          "label": "중대재해",
+          "value": "0건",
+          "days": 487,
+          "status": "excellent"
+        }
+      ]
+    },
+    "availableReports": [
+      {
+        "id": "RPT-Q2-2026-ESG",
+        "title": "분기별 안전 요약 (ESG)",
+        "description": "PPE 준수율, 아차사고, 중대재해 현황 등 핵심 안전지표",
+        "quarter": "Q2 2026",
+        "issued": "2026-06-01",
+        "status": "ready",
+        "downloadUrl": "#"
+      },
+      {
+        "id": "RPT-Q2-2026-CERT",
+        "title": "증빙 원장 다운로드",
+        "description": "Hash체인으로 서명된 안전 증빙 문서 (중대재해처벌법 준수 증명)",
+        "quarter": "Q2 2026",
+        "issued": "2026-06-01",
+        "status": "ready",
+        "hash": "a4f7b2e9c1d5",
+        "downloadUrl": "#"
+      },
+      {
+        "id": "RPT-Q1-2026-ESG",
+        "title": "분기별 안전 요약 (ESG)",
+        "description": "Q1 2026 현장 안전 성과 요약",
+        "quarter": "Q1 2026",
+        "issued": "2026-03-15",
+        "status": "archived",
+        "downloadUrl": "#"
+      },
+      {
+        "id": "RPT-Q4-2025-BOARD",
+        "title": "이사회 보고 요약",
+        "description": "경영진·이사회 대상 안전경영 성과 보고서",
+        "quarter": "Q4 2025",
+        "issued": "2025-12-20",
+        "status": "archived",
+        "downloadUrl": "#"
+      }
+    ],
+    "safetyGrade": {
+      "current": "A",
+      "trend": "stable",
+      "message": "분기별 안전 등급: A (탁월함)",
+      "history": [
+        { "quarter": "Q2 2026", "grade": "A" },
+        { "quarter": "Q1 2026", "grade": "A" },
+        { "quarter": "Q4 2025", "grade": "A" },
+        { "quarter": "Q3 2025", "grade": "B+" }
+      ]
+    }
+  }
+}

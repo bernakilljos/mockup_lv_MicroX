@@ -1,0 +1,261 @@
+{
+  "metadata": {
+    "lv": 7,
+    "persona": "user",
+    "title": "AI 내부감사 — 사용자뷰",
+    "description": "내 감사 결과·증빙 자동 다운로드·연결 문서",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "myKpi": {
+    "completedAudits": 5,
+    "inProgress": 1,
+    "scheduled": 2,
+    "evidenceIntegrity": "99.8%",
+    "aiAccuracy": "96.2%"
+  },
+  "auditSummary": {
+    "completed": 5,
+    "inProgress": 1,
+    "scheduled": 2,
+    "total": 8,
+    "approvalRate": "80%"
+  },
+  "myAuditResults": [
+    {
+      "id": "AUD-001",
+      "name": "2026년 상반기 재무감사",
+      "description": "재무팀 전체 거래 및 통제 검증",
+      "targetArea": "재무팀",
+      "startDate": "2026-06-01T09:00:00+09:00",
+      "completionDate": "2026-06-09T10:30:00+09:00",
+      "verdict": "적정",
+      "verdictReason": "모든 거래 증빙 완전, 통제 효과 확인",
+      "evidenceCount": 42,
+      "findingCount": 2,
+      "status": "completed",
+      "scope": "280건 거래 검토",
+      "keyFindings": [
+        "신규 거래처 승인 문서 미흡 1건",
+        "결재 순서 역전 사례 1건 → 사전 조정됨"
+      ]
+    },
+    {
+      "id": "AUD-002",
+      "name": "Q2 운영 내부감사",
+      "description": "운영팀 자금 및 자산 관리 검증",
+      "targetArea": "운영팀",
+      "startDate": "2026-05-25T09:00:00+09:00",
+      "completionDate": "2026-06-05T14:15:00+09:00",
+      "verdict": "적정",
+      "verdictReason": "운영 통제 정상 작동, 이상 거래 없음",
+      "evidenceCount": 38,
+      "findingCount": 0,
+      "status": "completed",
+      "scope": "156건 거래 검토",
+      "keyFindings": []
+    },
+    {
+      "id": "AUD-003",
+      "name": "리스크팀 통제 검증",
+      "description": "리스크팀 정책 수행 및 감시 점검",
+      "targetArea": "리스크팀",
+      "startDate": "2026-05-20T09:00:00+09:00",
+      "completionDate": "2026-06-01T16:45:00+09:00",
+      "verdict": "개선필요",
+      "verdictReason": "Rule 검증 프로세스 개선, 승인 문서화 필요",
+      "evidenceCount": 28,
+      "findingCount": 3,
+      "status": "completed",
+      "scope": "94건 감시 기록 검토",
+      "keyFindings": [
+        "Rule 승인 기록 미흡 2건",
+        "정책 변경 이력 미흡 1건"
+      ],
+      "improvementPlan": "2026-06-30까지 문서화 프로세스 개선"
+    },
+    {
+      "id": "AUD-004",
+      "name": "R&D팀 자동화 감시",
+      "description": "R&D팀 에이전트 및 자동화 도구 검증",
+      "targetArea": "R&D팀",
+      "startDate": "2026-05-15T09:00:00+09:00",
+      "completionDate": "2026-05-28T11:20:00+09:00",
+      "verdict": "적정",
+      "verdictReason": "에이전트 권한 제어 정상, 감시 로그 완전",
+      "evidenceCount": 35,
+      "findingCount": 0,
+      "status": "completed",
+      "scope": "68건 Tool 호출 검토",
+      "keyFindings": []
+    },
+    {
+      "id": "AUD-005",
+      "name": "보안팀 정책 준수",
+      "description": "보안팀 정보보호 정책 준수 검증",
+      "targetArea": "보안팀",
+      "startDate": "2026-05-10T09:00:00+09:00",
+      "completionDate": "2026-05-22T13:00:00+09:00",
+      "verdict": "적정",
+      "verdictReason": "정책 준수율 100%, 감시 기록 완전",
+      "evidenceCount": 31,
+      "findingCount": 0,
+      "status": "completed",
+      "scope": "42건 정책 준수 기록 검토",
+      "keyFindings": []
+    },
+    {
+      "id": "AUD-006",
+      "name": "고객지원 품질 감사",
+      "description": "고객지원팀 서비스 품질 및 준수 검증",
+      "targetArea": "고객지원팀",
+      "startDate": "2026-06-08T09:00:00+09:00",
+      "progress": 65,
+      "progressBar": "████████░░░░░░",
+      "estimatedCompletion": "2026-06-12T17:00:00+09:00",
+      "status": "inProgress",
+      "scope": "예상 72건 기록 검토",
+      "preliminaryFindings": [
+        "응답 시간 기준 달성율 98%",
+        "문서 미흡 사항 2건 발견"
+      ]
+    },
+    {
+      "id": "AUD-007",
+      "name": "내부감사팀 자체 감사",
+      "description": "내부감사팀의 감사 품질 및 독립성 검증",
+      "targetArea": "내부감사팀",
+      "scheduledDate": "2026-06-20T09:00:00+09:00",
+      "estimatedDuration": "5일",
+      "status": "scheduled",
+      "scope": "예상 50건 감사 기록 검토"
+    },
+    {
+      "id": "AUD-008",
+      "name": "상반기 종합 감시",
+      "description": "전사 상반기 통합 감시 및 종합평가",
+      "targetArea": "전사",
+      "scheduledDate": "2026-06-30T14:00:00+09:00",
+      "estimatedDuration": "3일",
+      "status": "scheduled",
+      "scope": "예상 전체 부서별 종합 평가"
+    }
+  ],
+  "evidencePackages": [
+    {
+      "id": "PKG-001",
+      "auditId": "AUD-001",
+      "auditName": "2026년 상반기 재무감사",
+      "filename": "2026상반기재무감사_증빙.pdf",
+      "size": "12.4MB",
+      "format": "pdf",
+      "createdDate": "2026-06-09T10:45:00+09:00",
+      "hash": "a7e2b4c1d9",
+      "integrity": "verified",
+      "downloadCount": 2
+    },
+    {
+      "id": "PKG-002",
+      "auditId": "AUD-001",
+      "auditName": "2026년 상반기 재무감사",
+      "filename": "거래검증_상세로그.xlsx",
+      "size": "2.8MB",
+      "format": "xlsx",
+      "createdDate": "2026-06-09T10:50:00+09:00",
+      "hash": "f3e8a5d2b1",
+      "integrity": "verified",
+      "downloadCount": 1
+    },
+    {
+      "id": "PKG-003",
+      "auditId": "AUD-001",
+      "auditName": "2026년 상반기 재무감사",
+      "filename": "AI판정근거_해석.json",
+      "size": "1.2MB",
+      "format": "json",
+      "createdDate": "2026-06-09T10:55:00+09:00",
+      "hash": "c6b9f2e4a8",
+      "integrity": "verified",
+      "downloadCount": 0,
+      "mechanisticInterpretability": "enabled"
+    },
+    {
+      "id": "PKG-004",
+      "auditId": "AUD-002",
+      "auditName": "Q2 운영 내부감사",
+      "filename": "Q2운영감사_증빙.pdf",
+      "size": "9.6MB",
+      "format": "pdf",
+      "createdDate": "2026-06-05T14:30:00+09:00",
+      "hash": "d1c3a7f9b2",
+      "integrity": "verified",
+      "downloadCount": 3
+    },
+    {
+      "id": "PKG-005",
+      "auditId": "AUD-002",
+      "auditName": "Q2 운영 내부감사",
+      "filename": "현장점검_기록.xlsx",
+      "size": "1.5MB",
+      "format": "xlsx",
+      "createdDate": "2026-06-05T14:35:00+09:00",
+      "hash": "e4f2b8c1d3",
+      "integrity": "verified",
+      "downloadCount": 1
+    },
+    {
+      "id": "PKG-006",
+      "auditId": "AUD-003",
+      "auditName": "리스크팀 통제 검증",
+      "filename": "리스크통제_평가.pdf",
+      "size": "8.2MB",
+      "format": "pdf",
+      "createdDate": "2026-06-01T17:00:00+09:00",
+      "hash": "b5a3d8e6f1",
+      "integrity": "verified",
+      "downloadCount": 4
+    },
+    {
+      "id": "PKG-007",
+      "auditId": "AUD-003",
+      "auditName": "리스크팀 통제 검증",
+      "filename": "미흡사항_개선계획.xlsx",
+      "size": "0.8MB",
+      "format": "xlsx",
+      "createdDate": "2026-06-01T17:05:00+09:00",
+      "hash": "a2e7c4b9d5",
+      "integrity": "verified",
+      "downloadCount": 2,
+      "actionItemsDue": "2026-06-30"
+    },
+    {
+      "id": "PKG-008",
+      "auditId": "AUD-004",
+      "auditName": "R&D팀 자동화 감시",
+      "filename": "자동화감시_결과.pdf",
+      "size": "7.5MB",
+      "format": "pdf",
+      "createdDate": "2026-05-28T11:30:00+09:00",
+      "hash": "f8b1d3e5c7",
+      "integrity": "verified",
+      "downloadCount": 1
+    },
+    {
+      "id": "PKG-009",
+      "auditId": "AUD-005",
+      "auditName": "보안팀 정책 준수",
+      "filename": "보안정책_준수현황.pdf",
+      "size": "6.9MB",
+      "format": "pdf",
+      "createdDate": "2026-05-22T13:15:00+09:00",
+      "hash": "c3a5f7b2d8",
+      "integrity": "verified",
+      "downloadCount": 5
+    }
+  ],
+  "auditTrend": {
+    "verdict_appropriate": 4,
+    "verdict_improvement_needed": 1,
+    "approval_rate": "80%",
+    "trend": "안정적"
+  }
+}

@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV2 에이전트 리스크 — 사용자뷰 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV2 User Specific Styles */
+    .lv2-user-page {
+      --lv-color: #c79bff;
+      --lv-color-dark: #a66cc9;
+      --lv-color-light: #d4b8ff;
+    }
+
+    /* Signal Cards (상단 3개 상태 카드) */
+    .signal-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .signal-card {
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(199, 155, 255, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .signal-card .label {
+      font-size: 0.80rem;
+      color: #9fb8db;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .signal-card .value {
+      font-size: 1.95rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .signal-card .sub {
+      font-size: 0.75rem;
+      color: #7ce5ff;
+      margin-top: 4px;
+    }
+
+    /* Main Content Grid */
+    .lv2-main-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .lv2-main-col-left {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Agent List Section */
+    .agent-list-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .agent-list-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .agent-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .agent-table thead {
+      background: rgba(46, 98, 154, 0.25);
+      border-bottom: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .agent-table th {
+      padding: 12px 14px;
+      text-align: left;
+      color: #8bc7ff;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .agent-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(139, 183, 231, 0.09);
+      color: #c8d8ef;
+    }
+
+    .agent-table tbody tr {
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .agent-table tbody tr:hover {
+      background: rgba(46, 98, 154, 0.15);
+    }
+
+    .agent-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+
+    .agent-status.healthy {
+      background: rgba(126, 240, 190, 0.15);
+      color: #7ef0be;
+    }
+
+    .agent-status.warning {
+      background: rgba(255, 176, 46, 0.15);
+      color: #ffb877;
+    }
+
+    .agent-status.error {
+      background: rgba(255, 71, 87, 0.15);
+      color: #ff8aa3;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .error-rate {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .error-rate.low {
+      color: #7ef0be;
+    }
+
+    .error-rate.mid {
+      color: #ffb877;
+    }
+
+    .error-rate.high {
+      color: #ff8aa3;
+    }
+
+    /* Statistics Chart */
+    .stats-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .stats-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 16px 0;
+    }
+
+    #lv2UserChart {
+      min-height: 240px;
+      width: 100%;
+    }
+
+    /* Right Sidebar */
+    .rms-drawer {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+      height: fit-content;
+      position: sticky;
+      top: 80px;
+    }
+
+    .rms-drawer h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 14px 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(199, 155, 255, 0.2);
+    }
+
+    .drawer-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(139, 183, 231, 0.09);
+      font-size: 0.88rem;
+    }
+
+    .drawer-stat:last-child {
+      border-bottom: none;
+    }
+
+    .drawer-stat .label {
+      color: #9fb8db;
+      font-weight: 500;
+    }
+
+    .drawer-stat .value {
+      color: #eaf3ff;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    /* Request Queue Section */
+    .request-queue-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .request-queue-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 16px 0;
+    }
+
+    .request-item {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(31, 63, 105, 0.25);
+      border: 1px solid rgba(199, 155, 255, 0.2);
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+
+    .request-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .request-title {
+      color: #eaf3ff;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .request-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: #9fb8db;
+    }
+
+    .request-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(199, 155, 255, 0.2);
+      color: #d4b8ff;
+      font-weight: 600;
+      font-size: 0.70rem;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: rgba(6, 16, 28, 0.95);
+      border: 1px solid rgba(199, 155, 255, 0.3);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow: auto;
+      position: relative;
+    }
+
+    .modal-header {
+      padding: 20px;
+      border-bottom: 1px solid rgba(199, 155, 255, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #eaf3ff;
+    }
+
+    .m-close {
+      background: none;
+      border: none;
+      color: #9fb8db;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .m-close:hover {
+      color: #fff;
+    }
+
+    .modal-content {
+      padding: 20px;
+      color: #c8d8ef;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .modal-content h4 {
+      color: #eaf3ff;
+      font-weight: 700;
+      margin: 16px 0 8px 0;
+      font-size: 0.95rem;
+    }
+
+    .modal-content p {
+      margin: 0 0 12px 0;
+    }
+
+    .modal-actions {
+      padding: 20px;
+      border-top: 1px solid rgba(199, 155, 255, 0.2);
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid rgba(199, 155, 255, 0.4);
+      background: rgba(199, 155, 255, 0.1);
+      color: #d4b8ff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(199, 155, 255, 0.2);
+      border-color: rgba(199, 155, 255, 0.6);
+    }
+
+    .btn-primary {
+      background: rgba(199, 155, 255, 0.3);
+      border-color: rgba(199, 155, 255, 0.6);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: rgba(199, 155, 255, 0.4);
+    }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/app-extra.js"></script>
+  <script defer src="../assets/left-nav.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body class="lv2-user-page">
+<script type="application/json" data-src="../assets/data/lv2-user.json">{
+  "metadata": {
+    "lv": 2,
+    "persona": "user",
+    "title": "에이전트·자동화 리스크 — 사용자뷰",
+    "description": "내 부서가 사용 중인 AI Agent의 건강 상태·오류 빠르게 파악",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "myKpi": {
+    "activeAgents": 3,
+    "healthyCount": 2,
+    "warningCount": 1,
+    "errorCount": 0,
+    "toolCallsToday": 156,
+    "successRate": "96.8%"
+  },
+  "departmentAgentStatus": {
+    "summary": {
+      "healthy": 2,
+      "warning": 1,
+      "error": 0,
+      "total": 3
+    },
+    "agents": [
+      {
+        "id": "BOT-2026-0101",
+        "name": "거래분석 Agent",
+        "description": "이상거래 패턴 분석 및 탐지",
+        "status": "healthy",
+        "healthScore": 98,
+        "lastToolCall": "2026-06-09T14:20:00+09:00",
+        "toolCallsToday": 78,
+        "errorRate": 0.1,
+        "permissions": ["read_transaction", "analyze_anomaly", "export_report"],
+        "owner": "재무팀",
+        "uptime": "99.8%",
+        "deploymentDate": "2026-01-15"
+      },
+      {
+        "id": "BOT-2026-0102",
+        "name": "규칙검증 Agent",
+        "description": "탐지 규칙 자동 검증 및 테스트",
+        "status": "healthy",
+        "healthScore": 97,
+        "lastToolCall": "2026-06-09T14:18:00+09:00",
+        "toolCallsToday": 45,
+        "errorRate": 0.3,
+        "permissions": ["read_rules", "test_rules", "simulate_rules"],
+        "owner": "재무팀",
+        "uptime": "99.5%",
+        "deploymentDate": "2026-02-01"
+      },
+      {
+        "id": "BOT-2026-0301",
+        "name": "문서검증 Bot",
+        "description": "거래 증빙 자료 형식 및 완전성 검증",
+        "status": "warning",
+        "healthScore": 72,
+        "lastToolCall": "2026-06-09T13:45:00+09:00",
+        "toolCallsToday": 33,
+        "errorRate": 2.8,
+        "permissions": ["read_docs", "validate_format"],
+        "owner": "재무팀",
+        "uptime": "94.2%",
+        "deploymentDate": "2026-03-10",
+        "warnings": ["타임아웃 증가 추세", "메모리 사용률 80% 초과"]
+      }
+    ]
+  },
+  "recentToolCalls": [
+    {
+      "id": "CALL-001",
+      "timestamp": "2026-06-09T14:20:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "transaction_analyzer",
+      "status": "success",
+      "duration": "145ms",
+      "inputSize": "2.3MB",
+      "outputSize": "450KB"
+    },
+    {
+      "id": "CALL-002",
+      "timestamp": "2026-06-09T14:18:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_validator",
+      "status": "success",
+      "duration": "89ms",
+      "rulesChecked": 12
+    },
+    {
+      "id": "CALL-003",
+      "timestamp": "2026-06-09T14:15:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "anomaly_detector",
+      "status": "success",
+      "duration": "234ms",
+      "anomaliesFound": 8
+    },
+    {
+      "id": "CALL-004",
+      "timestamp": "2026-06-09T14:10:00+09:00",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "tool": "document_validator",
+      "status": "failed",
+      "duration": "512ms",
+      "errorMessage": "타임아웃 (15초 초과)",
+      "retryCount": 1
+    },
+    {
+      "id": "CALL-005",
+      "timestamp": "2026-06-09T14:05:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_tester",
+      "status": "success",
+      "duration": "156ms",
+      "testsRun": 24,
+      "testsPassed": 23
+    },
+    {
+      "id": "CALL-006",
+      "timestamp": "2026-06-09T13:55:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "data_exporter",
+      "status": "success",
+      "duration": "342ms",
+      "recordsExported": 3456
+    },
+    {
+      "id": "CALL-007",
+      "timestamp": "2026-06-09T13:45:00+09:00",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "tool": "ocr_processor",
+      "status": "failed",
+      "duration": "2100ms",
+      "errorMessage": "메모리 부족",
+      "retryCount": 0
+    },
+    {
+      "id": "CALL-008",
+      "timestamp": "2026-06-09T13:30:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_updater",
+      "status": "success",
+      "duration": "78ms",
+      "rulesUpdated": 3
+    }
+  ],
+  "requestQueue": [
+    {
+      "id": "REQ-001",
+      "type": "permission",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "requestedTool": "external_api_caller",
+      "requestedBy": "박매니저",
+      "department": "재무팀",
+      "requestDate": "2026-06-09T10:30:00+09:00",
+      "status": "pending",
+      "reason": "외부 신용등급 API 연동 권한 요청",
+      "priority": "high"
+    },
+    {
+      "id": "REQ-002",
+      "type": "rule",
+      "requestedTool": "new_fraud_rule",
+      "requestedBy": "김대리",
+      "department": "재무팀",
+      "requestDate": "2026-06-08T15:20:00+09:00",
+      "status": "pending",
+      "reason": "해외 송금 부정거래 탐지 규칙 추가 신청",
+      "priority": "high"
+    },
+    {
+      "id": "REQ-003",
+      "type": "permission",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "requestedTool": "write_audit_log",
+      "requestedBy": "이과장",
+      "department": "재무팀",
+      "requestDate": "2026-06-07T14:15:00+09:00",
+      "status": "pending",
+      "reason": "감사 로그 작성 권한 요청",
+      "priority": "medium"
+    },
+    {
+      "id": "REQ-004",
+      "type": "resource",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "requestedResource": "memory_increase",
+      "requestedBy": "박매니저",
+      "department": "재무팀",
+      "requestDate": "2026-06-09T12:00:00+09:00",
+      "status": "approved",
+      "reason": "메모리 부족 문제 해결 (2GB → 4GB 요청)",
+      "priority": "high"
+    }
+  ],
+  "errorSummary": {
+    "today": 5,
+    "thisWeek": 18,
+    "thisMonth": 42,
+    "errorTrend": "↑",
+    "topErrorTypes": [
+      {
+        "type": "timeout",
+        "count": 2,
+        "rate": "40%",
+        "affectedAgent": "BOT-2026-0301"
+      },
+      {
+        "type": "api_error",
+        "count": 2,
+        "rate": "40%",
+        "affectedAgent": "BOT-2026-0301"
+      },
+      {
+        "type": "permission_denied",
+        "count": 1,
+        "rate": "20%",
+        "affectedAgent": "BOT-2026-0102"
+      }
+    ]
+  }
+}</script>
+
+
+
+  <!-- TopBar -->
+  <div class="rms-header">
+    <div class="logo">
+      <div class="mark">🛡️</div>
+      <span>MicroRisk-X</span>
+      <span class="sub">LV2 · 사용자</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="demo-badge">Demo</div>
+    <div class="user">
+      <span>김대리 (재무팀)</span>
+      <div class="avatar">K</div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="rms-container">
+    <!-- LeftSidebar -->
+    <div class="rms-sidebar">
+      <div class="sidebar-header">LV 선택</div>
+
+      <a class="risk-tab c1" href="../lv1/user.html">
+        <span class="dot">●</span>
+        <span>LV1 · 기업</span>
+      </a>
+      <a class="risk-tab c2 active" href="../lv2/user.html">
+        <span class="dot">●</span>
+        <span>LV2 · 에이전트</span>
+      </a>
+      <a class="risk-tab c3" href="../lv3/user.html">
+        <span class="dot">●</span>
+        <span>LV3 · 물리 AI</span>
+      </a>
+      <a class="risk-tab c4" href="../lv4/user.html">
+        <span class="dot">●</span>
+        <span>LV4 · Twin</span>
+      </a>
+      <a class="risk-tab c5" href="../lv5/user.html">
+        <span class="dot">●</span>
+        <span>LV5 · Quantum</span>
+      </a>
+      <a class="risk-tab c6" href="../lv6/user.html">
+        <span class="dot">●</span>
+        <span>LV6 · 자기개선</span>
+      </a>
+      <a class="risk-tab c7" href="../lv7/user.html">
+        <span class="dot">●</span>
+        <span>LV7 · 감사</span>
+      </a>
+
+      <div class="role-toggle">
+        <label>
+          <input type="radio" name="role" value="user" checked onchange="MRX.role.set('user'); switchView();">
+          사용자
+        </label>
+        <label>
+          <input type="radio" name="role" value="admin" onchange="MRX.role.set('admin'); switchView();">
+          관리자
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="risk-section">
+      <div class="dashboard-view">
+
+        <!-- Signal Cards: Agent 상태 요약 -->
+        <div class="signal-cards">
+          <div class="signal-card">
+            <div class="label">💚 정상</div>
+            <div class="value" id="healthyCount">2</div>
+            <div class="sub">정상 작동 중</div>
+          </div>
+          <div class="signal-card">
+            <div class="label">⚠️ 경고</div>
+            <div class="value" id="warningCount">1</div>
+            <div class="sub">주의 필요</div>
+          </div>
+          <div class="signal-card">
+            <div class="label">❌ 에러</div>
+            <div class="value" id="errorCount">0</div>
+            <div class="sub">즉시 대응</div>
+          </div>
+        </div>
+
+        <!-- Main Grid: Left + Right -->
+        <div class="lv2-main-grid">
+          <div class="lv2-main-col-left">
+
+            <!-- Agent List -->
+            <div class="agent-list-section">
+              <h3>📋 내 부서 Agent 현황</h3>
+              <table class="agent-table">
+                <thead>
+                  <tr>
+                    <th>Agent명</th>
+                    <th>상태</th>
+                    <th>오늘 호출 수</th>
+                    <th>에러율</th>
+                    <th style="text-align: center;">액션</th>
+                  </tr>
+                </thead>
+                <tbody id="agentTableBody">
+                  <!-- 데이터로부터 동적 렌더링 -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Statistics Chart -->
+            <div class="stats-section">
+              <h3>📊 오늘 Agent 활동</h3>
+              <div id="lv2UserChart"></div>
+            </div>
+
+            <!-- Extra Charts (사용자 요청: 차트 2개 추가) -->
+            <div class="stats-section" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;background:transparent;border:none;padding:0;">
+              <div style="padding:18px;background:rgba(14,29,49,0.65);border:1px solid rgba(139,183,231,0.2);border-radius:12px;">
+                <h3 style="margin:0 0 12px 0;font-size:1rem;color:#eaf3ff;">📈 주간 도구 호출 추이</h3>
+                <div id="lv2UserChart2" style="width:100%;height:280px;"></div>
+              </div>
+              <div style="padding:18px;background:rgba(14,29,49,0.65);border:1px solid rgba(139,183,231,0.2);border-radius:12px;">
+                <h3 style="margin:0 0 12px 0;font-size:1rem;color:#eaf3ff;">🥧 Agent 카테고리 분포</h3>
+                <div id="lv2UserChart3" style="width:100%;height:280px;"></div>
+              </div>
+            </div>
+
+            <!-- Request Queue -->
+            <div class="request-queue-section">
+              <h3>📬 신청 큐</h3>
+              <div id="requestQueueContainer">
+                <!-- 동적 렌더링 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: 빠른 통계 -->
+          <div class="rms-drawer">
+            <h4>⚡ 빠른 통계</h4>
+            <div class="drawer-stat">
+              <span class="label">활성 Agent</span>
+              <span class="value" id="totalAgents">3</span>
+            </div>
+            <div class="drawer-stat">
+              <span class="label">오늘 호출</span>
+              <span class="value" id="toolCallsToday">156</span>
+            </div>
+            <div class="drawer-stat">
+              <span class="label">성공률</span>
+              <span class="value" id="successRate">96.8%</span>
+            </div>
+            <div class="drawer-stat">
+              <span class="label">대기 중</span>
+              <span class="value" id="pendingRequests">3</span>
+            </div>
+            <div class="drawer-stat">
+              <span class="label">승인 완료</span>
+              <span class="value" id="approvedRequests">1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">Agent 상세</h3>
+        <button class="m-close" onclick="MRX.modal.close();">✕</button>
+      </div>
+      <div class="modal-content" id="modalContent">
+        <!-- 동적 콘텐츠 -->
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="MRX.modal.close();">닫기</button>
+        <button class="btn btn-primary" onclick="(window.MRXX ? MRXX.toast('권한 신청 처리 완료','info') : alert('권한 신청 처리 완료')); MRX.modal.close();">권한 신청</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // LV2 User Page Script
+    // ============================================================
+    let lv2UserData = null;
+
+    // 데이터 로드
+    async function loadData() {
+      try {
+        const response = await fetch('../assets/data/lv2-user.json');
+        lv2UserData = await response.json();
+        renderPage();
+      } catch (error) {
+        console.error('데이터 로드 실패:', error);
+      }
+    }
+
+    function renderPage() {
+      if (!lv2UserData) return;
+
+      // 1. Signal Cards 업데이트
+      document.getElementById('healthyCount').textContent = lv2UserData.departmentAgentStatus.summary.healthy;
+      document.getElementById('warningCount').textContent = lv2UserData.departmentAgentStatus.summary.warning;
+      document.getElementById('errorCount').textContent = lv2UserData.departmentAgentStatus.summary.error;
+
+      // 2. 빠른 통계 업데이트 (단위 포함)
+      var total = lv2UserData.departmentAgentStatus.summary.total;
+      var calls = lv2UserData.myKpi.toolCallsToday;
+      var rate  = lv2UserData.myKpi.successRate;
+      var pend  = lv2UserData.requestQueue.filter(r => r.status === 'pending').length;
+      var appr  = lv2UserData.requestQueue.filter(r => r.status === 'approved').length;
+      document.getElementById('totalAgents').innerHTML        = total + '<span style="font-size:0.55em;font-weight:600;color:#9fb8db;margin-left:4px">개</span>';
+      document.getElementById('toolCallsToday').innerHTML     = (calls + '').toLocaleString() + '<span style="font-size:0.55em;font-weight:600;color:#9fb8db;margin-left:4px">건</span>';
+      document.getElementById('successRate').innerHTML        = rate;
+      document.getElementById('pendingRequests').innerHTML    = pend + '<span style="font-size:0.55em;font-weight:600;color:#ffb877;margin-left:4px">건</span>';
+      document.getElementById('approvedRequests').innerHTML   = appr + '<span style="font-size:0.55em;font-weight:600;color:#7df0c8;margin-left:4px">건</span>';
+
+      // 3. Agent 테이블 렌더링
+      renderAgentTable();
+
+      // 4. 차트 렌더링
+      renderChart();
+
+      // 5. 신청 큐 렌더링
+      renderRequestQueue();
+    }
+
+    function renderAgentTable() {
+      const tbody = document.getElementById('agentTableBody');
+      tbody.innerHTML = '';
+
+      lv2UserData.departmentAgentStatus.agents.forEach(agent => {
+        const statusClass = agent.status === 'healthy' ? 'healthy' : agent.status === 'warning' ? 'warning' : 'error';
+        const statusLabel = agent.status === 'healthy' ? '정상' : agent.status === 'warning' ? '경고' : '에러';
+
+        const errorRateClass = agent.errorRate < 1 ? 'low' : agent.errorRate < 2.5 ? 'mid' : 'high';
+
+        const row = document.createElement('tr');
+        row.onclick = () => openAgentModal(agent);
+        row.innerHTML = `
+          <td style="font-weight: 600; color: #eaf3ff;">${agent.name}</td>
+          <td>
+            <div class="agent-status ${statusClass}">
+              <span class="status-dot"></span>
+              <span>${statusLabel}</span>
+            </div>
+          </td>
+          <td><strong>${agent.toolCallsToday}</strong></td>
+          <td>
+            <div class="error-rate ${errorRateClass}">
+              ${agent.errorRate.toFixed(1)}%
+            </div>
+          </td>
+          <td style="text-align: center;">
+            <button class="btn" style="padding: 6px 12px; font-size: 0.75rem;" onclick="event.stopPropagation(); openAgentModal(lv2UserData.departmentAgentStatus.agents.find(a => a.id === '${agent.id}'));">
+              자세히
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function openAgentModal(agent) {
+      if (!agent) return;
+      var statusLabel = agent.status === 'healthy' ? '✅ 정상' : agent.status === 'warning' ? '⚠️ 경고' : '🔴 에러';
+      var warnings = (agent.warnings && agent.warnings.length)
+        ? agent.warnings.map(function(w){ return '• ' + w; }).join('<br>')
+        : '<span style="color:#7df0c8">없음</span>';
+      var lastCall = agent.lastToolCall ? new Date(agent.lastToolCall).toLocaleString('ko-KR') : '-';
+      var perms = (agent.permissions || []).join(' · ') || '-';
+
+      var pairs = [
+        ['Agent ID',     '<code>' + (agent.id || '-') + '</code>'],
+        ['설명',         agent.description || '-'],
+        ['상태',         statusLabel],
+        ['건강도',       (agent.healthScore || 0) + ' / 100'],
+        ['오늘 호출 수', (agent.toolCallsToday || 0).toLocaleString('ko-KR') + '건'],
+        ['에러율',       (agent.errorRate || 0).toFixed(2) + '%'],
+        ['운영 시간',    agent.uptime || '-'],
+        ['마지막 호출',  lastCall],
+        ['배포일',       agent.deploymentDate || '-'],
+        ['권한',         perms],
+        ['경고 사항',    warnings]
+      ];
+
+      var actions = [
+        { label: '📊 로그 보기',   kind: 'primary', onclick: "(window.MRXX ? MRXX.toast('Agent 로그 조회 — 데모','info') : alert('Agent 로그 조회 — 데모')); MRXX.closeModal();" },
+        { label: '⚙️ 권한 재설정', kind: 'default', onclick: "(window.MRXX ? MRXX.toast('권한 재설정 요청 전송됨','info') : alert('권한 재설정 요청 전송됨')); MRXX.closeModal();" },
+        { label: '닫기',           kind: 'default', onclick: 'MRXX.closeModal()' }
+      ];
+
+      if (window.MRXX && MRXX.openModal) {
+        MRXX.openModal({
+          tag: 'Agent 상세',
+          title: agent.name || 'Agent',
+          sub: '상태·호출량·권한·경고 · 운영 관제 데이터',
+          html: MRXX.buildGrid(pairs) + MRXX.buildActions(actions)
+        });
+      }
+    }
+
+    function renderChart() {
+      const chartDiv = document.getElementById('lv2UserChart');
+      if (!chartDiv) return;
+
+      const chart = echarts.init(chartDiv);
+
+      const toolCalls = lv2UserData.departmentAgentStatus.agents.map(a => a.toolCallsToday);
+      const names = lv2UserData.departmentAgentStatus.agents.map(a => a.name);
+
+      const option = {
+        tooltip: { trigger: 'axis', formatter: function(p){ return p[0].axisValueLabel + '<br/>호출: <b>' + p[0].value + '건</b>'; } },
+        xAxis: { type: 'category', data: names },
+        yAxis: { type: 'value', name: '호출 건수', axisLabel: { formatter: '{value}건' } },
+        series: [{
+          name: '오늘 호출',
+          data: toolCalls,
+          type: 'bar', barWidth: '54%',
+          itemStyle: { color: '#c79bff', borderRadius: [6, 6, 0, 0] },
+          label: { show: true, position: 'top', formatter: '{c}건', color: '#eaf3ff', fontSize: 12, fontWeight: 700 }
+        }]
+      };
+
+      chart.setOption(option);
+
+      // 차트 2: 주간 도구 호출 추이 (line) — 단위 건
+      var c2div = document.getElementById('lv2UserChart2');
+      if (c2div) {
+        var chart2 = echarts.init(c2div);
+        chart2.setOption({
+          tooltip: { trigger: 'axis', formatter: '{b}<br/>호출: <b>{c}건</b>' },
+          grid: { left: 50, right: 24, top: 28, bottom: 36 },
+          xAxis: { type: 'category', data: ['월','화','수','목','금','토','일'],
+            axisLine: { lineStyle: { color: '#c79bff' } },
+            axisLabel: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 }
+          },
+          yAxis: { type: 'value', name: '건',
+            nameTextStyle: { color: '#9fb8db', fontSize: 12, fontWeight: 700 },
+            axisLabel: { color: '#9fb8db', fontSize: 12, fontWeight: 700, formatter: '{value}건' },
+            splitLine: { lineStyle: { color: 'rgba(199, 155, 255, 0.1)' } }
+          },
+          series: [{
+            type: 'line', data: [124, 156, 189, 142, 168, 95, 72], smooth: true,
+            symbolSize: 9, itemStyle: { color: '#c79bff' },
+            lineStyle: { color: '#c79bff', width: 3 },
+            areaStyle: { color: 'rgba(199, 155, 255, 0.18)' },
+            label: { show: true, position: 'top', color: '#fff', fontSize: 13, fontWeight: 800, formatter: '{c}건' }
+          }]
+        });
+        window.addEventListener('resize', () => chart2.resize());
+      }
+
+      // 차트 3: Agent 카테고리 분포 (pie) — 단위 건
+      var c3div = document.getElementById('lv2UserChart3');
+      if (c3div) {
+        var chart3 = echarts.init(c3div);
+        chart3.setOption({
+          tooltip: { trigger: 'item', formatter: '{b}<br/>Agent: <b>{c}개 ({d}%)</b>' },
+          legend: { orient: 'vertical', right: 8, top: 'middle',
+            textStyle: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 },
+            itemWidth: 14, itemHeight: 10, itemGap: 12
+          },
+          series: [{
+            name: '카테고리', type: 'pie', radius: ['42%', '68%'], center: ['38%', '50%'],
+            avoidLabelOverlap: true,
+            data: [
+              { value: 5, name: '문서 처리', itemStyle: { color: '#c79bff' } },
+              { value: 4, name: '결재 자동', itemStyle: { color: '#7df0c8' } },
+              { value: 3, name: '데이터 검증', itemStyle: { color: '#7ce5ff' } },
+              { value: 2, name: '리포트 생성', itemStyle: { color: '#ffb877' } }
+            ],
+            label: { show: true, color: '#fff', fontSize: 15, fontWeight: 800, formatter: '{c}개' },
+            labelLine: { length: 10, length2: 6 }
+          }]
+        });
+        window.addEventListener('resize', () => chart3.resize());
+      }
+
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    function renderRequestQueue() {
+      const container = document.getElementById('requestQueueContainer');
+      container.innerHTML = '';
+
+      const pendingRequests = lv2UserData.requestQueue.filter(r => r.status === 'pending');
+
+      if (pendingRequests.length === 0) {
+        container.innerHTML = '<p style="color: #9fb8db; padding: 20px 0; text-align: center;">대기 중인 신청이 없습니다.</p>';
+        return;
+      }
+
+      pendingRequests.forEach(req => {
+        const priorityBadge = req.priority === 'high' ? '🔴 높음' : '🟡 중간';
+        const requestDiv = document.createElement('div');
+        requestDiv.className = 'request-item';
+        requestDiv.innerHTML = `
+          <div class="request-title">${req.type === 'permission' ? '👤 권한' : '📋 규칙'} · ${req.reason}</div>
+          <div class="request-meta">
+            <span>${req.requestedBy}</span>
+            <span>|</span>
+            <span>${new Date(req.requestDate).toLocaleDateString('ko-KR')}</span>
+            <span class="request-badge">${priorityBadge}</span>
+          </div>
+        `;
+        container.appendChild(requestDiv);
+      });
+    }
+
+    // View 전환
+    function switchView() {
+      const role = MRX.role.get();
+      if (role === 'admin') {
+        window.location.href = 'admin.html';
+      }
+    }
+
+    // 페이지 로드 시 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      MRX.role.set('user');
+      loadData();
+    });
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

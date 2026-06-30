@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESG · 컴플라이언스 통합 리포팅 | MicroRisk-X</title>
+  <link rel="stylesheet" href="assets/theme.css">
+  <script defer src="assets/echarts.min.js"></script>
+  <script defer src="assets/app-extra.js"></script>
+  <script defer src="assets/left-nav.js"></script>
+  <style>
+    .esg-hero {
+      padding: 28px 32px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(126,240,200,0.18) 0%, rgba(124,229,255,0.14) 50%, rgba(199,155,255,0.16) 100%);
+      border: 1px solid rgba(126,240,200,0.32);
+      margin-bottom: 24px;
+      display: flex; align-items: center; gap: 22px;
+    }
+    .esg-hero .icon { font-size: 56px; line-height: 1; }
+    .esg-hero h1 { margin: 0 0 8px; font-size: 1.85rem; color: #fff; font-weight: 800; }
+    .esg-hero p { margin: 0; color: #c8d8ef; font-size: 1rem; line-height: 1.5; }
+    .esg-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 28px; }
+    .pillar {
+      padding: 22px 24px; border-radius: 12px;
+      background: linear-gradient(180deg, rgba(20,45,75,0.62), rgba(14,29,49,0.72));
+      border: 1px solid rgba(139,183,231,0.25);
+      position: relative; overflow: hidden;
+    }
+    .pillar::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: linear-gradient(180deg, var(--pc), transparent 90%);
+    }
+    .pillar.e { --pc: #7df0c8; }
+    .pillar.s { --pc: #ffb877; }
+    .pillar.g { --pc: #c79bff; }
+    .pillar-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .pillar-letter { font-size: 36px; font-weight: 900; color: var(--pc); line-height: 1; font-family: 'Sora', sans-serif; }
+    .pillar-title { font-size: 1.05rem; color: #eaf3ff; font-weight: 800; }
+    .pillar-sub { color: #9fb8db; font-size: 12.5px; margin-top: 2px; }
+    .pillar-score { font-size: 28px; font-weight: 800; color: #fff; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+    .pillar-trend { font-size: 11.5px; color: #7df0c8; font-weight: 700; }
+
+    .mapping-table {
+      background: rgba(14,29,49,0.62); border: 1px solid rgba(139,183,231,0.22);
+      border-radius: 12px; overflow: hidden; margin-bottom: 24px;
+    }
+    .mapping-table h2 { margin: 0; padding: 16px 20px; font-size: 1.1rem; color: #fff;
+      border-bottom: 1px solid rgba(139,183,231,0.18); background: rgba(20,45,75,0.45); }
+    table.esg-map { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.esg-map th {
+      padding: 12px 16px; text-align: left; color: #7ce5ff;
+      background: rgba(20,40,75,0.40); border-bottom: 1px solid rgba(139,183,231,0.20);
+      font-size: 11.5px; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    table.esg-map td { padding: 12px 16px; border-bottom: 1px solid rgba(139,183,231,0.10); color: #eaf3ff; }
+    table.esg-map tr:hover td { background: rgba(124,229,255,0.04); cursor: pointer; }
+    .esg-tag { display: inline-block; padding: 2px 9px; border-radius: 99px;
+      font-size: 11px; font-weight: 800; font-family: 'Sora', sans-serif; }
+    .esg-tag.e { background: rgba(126,240,200,0.18); color: #7df0c8; border: 1px solid rgba(126,240,200,0.4); }
+    .esg-tag.s { background: rgba(255,184,119,0.18); color: #ffb877; border: 1px solid rgba(255,184,119,0.4); }
+    .esg-tag.g { background: rgba(199,155,255,0.18); color: #c79bff; border: 1px solid rgba(199,155,255,0.4); }
+    .lv-link { color: #7ce5ff; text-decoration: none; font-weight: 700; }
+    .lv-link:hover { text-decoration: underline; }
+
+    .esg-content { padding: 24px; }
+    h2.section-title { color: #fff; font-size: 1.2rem; margin: 28px 0 14px; display: flex; align-items: center; gap: 10px; }
+    .chart-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-bottom: 24px; }
+    .chart-card {
+      background: rgba(14,29,49,0.62); border: 1px solid rgba(139,183,231,0.22);
+      border-radius: 12px; padding: 18px; min-height: 320px;
+    }
+    .chart-title { color: #eaf3ff; font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; }
+    .chart-div { width: 100%; height: 260px; }
+  </style>
+</head>
+<body data-page="esg">
+<div class="esg-content">
+
+  <div class="esg-hero">
+    <div class="icon">🌍</div>
+    <div>
+      <h1>ESG · 컴플라이언스 통합 리포팅</h1>
+      <p>현대중공업 + 아이티센코어 7 LV 데이터 통합 — 환경·사회·지배구조 자동 집계 · 외부 공시 준비</p>
+    </div>
+  </div>
+
+  <h2 class="section-title">📊 3 Pillar 종합 점수</h2>
+  <div class="esg-pillars">
+    <div class="pillar e">
+      <div class="pillar-head">
+        <span class="pillar-letter">E</span>
+        <div><div class="pillar-title">환경 (Environmental)</div><div class="pillar-sub">에너지·탄소·자원 효율</div></div>
+      </div>
+      <div class="pillar-score">A+ <span style="font-size:14px;color:#9fb8db;font-weight:600">/ 92.4점</span></div>
+      <div class="pillar-trend">↑ +3.2점 (전분기 대비)</div>
+    </div>
+    <div class="pillar s">
+      <div class="pillar-head">
+        <span class="pillar-letter">S</span>
+        <div><div class="pillar-title">사회 (Social)</div><div class="pillar-sub">현장 안전·PPE·아차사고</div></div>
+      </div>
+      <div class="pillar-score">A <span style="font-size:14px;color:#9fb8db;font-weight:600">/ 88.7점</span></div>
+      <div class="pillar-trend">↑ +5.1점 (LV3 안전 점수 반영)</div>
+    </div>
+    <div class="pillar g">
+      <div class="pillar-head">
+        <span class="pillar-letter">G</span>
+        <div><div class="pillar-title">지배구조 (Governance)</div><div class="pillar-sub">결재·감사·증빙·통제</div></div>
+      </div>
+      <div class="pillar-score">A+ <span style="font-size:14px;color:#9fb8db;font-weight:600">/ 95.1점</span></div>
+      <div class="pillar-trend">↑ +1.8점 (감사 무결성 100%)</div>
+    </div>
+  </div>
+
+  <div class="mapping-table">
+    <h2>🏗 7 LV 시스템 ↔ ESG 매핑</h2>
+    <table class="esg-map">
+      <thead>
+        <tr>
+          <th style="width:80px">LV</th>
+          <th style="width:200px">시스템</th>
+          <th style="width:130px">분류</th>
+          <th>기여 지표</th>
+          <th style="text-align:right;width:100px">점수</th>
+          <th style="width:100px">바로가기</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>LV1</strong></td>
+          <td>기업 리스크 · 재무·결재</td>
+          <td><span class="esg-tag g">G 지배구조</span></td>
+          <td>R-LV1-001 결재 통제 정확도 · 미등록 거래처 차단율</td>
+          <td style="text-align:right;color:#7df0c8;font-weight:800">96.8점</td>
+          <td><a class="lv-link" href="lv1/user.html">▶ 이동</a></td>
+        </tr>
+        <tr>
+          <td><strong>LV2</strong></td>
+          <td>AI Agent · RPA 관제</td>
+          <td><span class="esg-tag g">G 지배구조</span></td>
+          <td>R-AGT-005 Agent 권한 감사 · MCP 호출 무결성</td>
+          <td style="text-align:right;color:#7df0c8;font-weight:800">93.5점</td>
+          <td><a class="lv-link" href="lv2/admin.html">▶ 이동</a></td>
+        </tr>
+        <tr>
+          <td><strong>LV3</strong></td>
+          <td>물리 AI · 현장 안전</td>
+          <td><span class="esg-tag s">S 사회</span></td>
+          <td>R-PHY-003 PPE 준수율 · R-VLA-007 아차사고 감지율</td>
+          <td style="text-align:right;color:#ffb877;font-weight:800">88.7점</td>
+          <td><a class="lv-link" href="lv3/user.html">▶ 이동</a></td>
+        </tr>
+        <tr>
+          <td><strong>LV4</strong></td>
+          <td>디지털 트윈 · Risk Twin</td>
+          <td><span class="esg-tag g">G 지배구조</span></td>
+          <td>R-SIM-002 시뮬 신뢰도 · R-TWN-005 Source↔Twin 정합도 98.3%</td>
+          <td style="text-align:right;color:#7df0c8;font-weight:800">94.2점</td>
+          <td><a class="lv-link" href="lv4/admin.html">▶ 이동</a></td>
+        </tr>
+        <tr>
+          <td><strong>LV5</strong></td>
+          <td>양자영감 · QUBO 최적화</td>
+          <td><span class="esg-tag e">E 환경</span></td>
+          <td>R-QBO-001 자원 최적화 → 에너지 절감 18% · 탄소 감축</td>
+          <td style="text-align:right;color:#7df0c8;font-weight:800">92.4점</td>
+          <td><a class="lv-link" href="lv5/user.html">▶ 이동</a></td>
+        </tr>
+        <tr>
+          <td><strong>LV6</strong></td>
+          <td>자기개선 · 패턴 해석</td>
+          <td><span class="esg-tag g">G 지배구조</span></td>
+          <td>R-INT-006 AI 해석 가능성 · 투명성 5단계 추론 경로</td>
+          <td style="text-align:right;color:#7df0c8;font-weight:800">91.6점</td>
+          <td><a class="lv-link" href="lv6/user.html">▶ 이동</a></td>
+        </tr>
+        <tr>
+          <td><strong>LV7</strong></td>
+          <td>AI 내부감사 · 증빙</td>
+          <td><span class="esg-tag g">G 지배구조</span></td>
+          <td>R-AUD-002 감사 누락 · R-EVD-007 증빙 해시 체인 100%</td>
+          <td style="text-align:right;color:#7df0c8;font-weight:800">99.7점</td>
+          <td><a class="lv-link" href="lv7/admin.html">▶ 이동</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="section-title">📈 ESG 추이 · 외부 공시 준비</h2>
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-title">분기별 ESG 종합 점수 추이</div>
+      <div class="chart-div" id="esgTrendChart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Pillar별 기여도 (E / S / G)</div>
+      <div class="chart-div" id="esgPieChart"></div>
+    </div>
+  </div>
+
+  <div class="mapping-table">
+    <h2>📋 외부 공시 항목 매핑 (K-ESG 가이드라인 v3.0 준수)</h2>
+    <table class="esg-map">
+      <thead>
+        <tr><th style="width:130px">분류</th><th>K-ESG 항목</th><th>출처 LV</th><th>현재 값</th><th style="width:110px">공시 상태</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="esg-tag e">E</span></td><td>에너지 사용량 · 탄소 배출</td><td>LV5 (QUBO 최적화)</td><td>탄소 -18% (전년 대비)</td><td><span class="status-badge active">✓ 준비</span></td></tr>
+        <tr><td><span class="esg-tag s">S</span></td><td>산업안전 · 사고율</td><td>LV3 (PPE·VLA)</td><td>아차사고 4건 / 0 중대재해</td><td><span class="status-badge active">✓ 준비</span></td></tr>
+        <tr><td><span class="esg-tag s">S</span></td><td>직원 교육 · 다양성</td><td>LV6 (AI 학습 투명성)</td><td>설명가능성 91.6%</td><td><span class="status-badge active">✓ 준비</span></td></tr>
+        <tr><td><span class="esg-tag g">G</span></td><td>내부통제 · 부정거래 차단</td><td>LV1 (재무·결재)</td><td>R-LV1 차단 142건</td><td><span class="status-badge active">✓ 준비</span></td></tr>
+        <tr><td><span class="esg-tag g">G</span></td><td>감사·증빙 무결성</td><td>LV7 (Audit Twin)</td><td>해시 체인 100%</td><td><span class="status-badge active">✓ 준비</span></td></tr>
+        <tr><td><span class="esg-tag g">G</span></td><td>AI 거버넌스 · 책임성</td><td>LV2 + LV6</td><td>Agent 권한 감사 무위반</td><td><span class="status-badge warning">⏳ 검토</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  window.addEventListener('load', function () {
+    if (typeof echarts === 'undefined') return;
+    // 분기별 추이
+    const t = echarts.init(document.getElementById('esgTrendChart'));
+    t.setOption({
+      legend: { data: ['E 환경', 'S 사회', 'G 지배구조'], top: 4 },
+      tooltip: { trigger: 'axis' },
+      xAxis: { type: 'category', data: ['1분기 2025', '2분기 2025', '3분기 2025', '4분기 2025', '1분기 2026', '2분기 2026'] },
+      yAxis: { type: 'value', name: '점수', min: 70, max: 100, axisLabel: { formatter: '{value}점' } },
+      series: [
+        { name: 'E 환경', data: [82, 84, 86, 88, 90, 92.4], type: 'line', smooth: true, itemStyle: { color: '#7df0c8' }, label: { show: true, position: 'top', formatter: '{c}점' } },
+        { name: 'S 사회', data: [78, 80, 82, 84, 86, 88.7], type: 'line', smooth: true, itemStyle: { color: '#ffb877' }, label: { show: true, position: 'top', formatter: '{c}점' } },
+        { name: 'G 지배구조', data: [88, 90, 91, 92, 94, 95.1], type: 'line', smooth: true, itemStyle: { color: '#c79bff' }, label: { show: true, position: 'top', formatter: '{c}점' } }
+      ]
+    });
+    // Pillar pie
+    const p = echarts.init(document.getElementById('esgPieChart'));
+    p.setOption({
+      tooltip: { trigger: 'item', formatter: '{b}: {c}점 ({d}%)' },
+      legend: { top: 'bottom' },
+      series: [{
+        type: 'pie', radius: ['45%', '75%'],
+        data: [
+          { value: 92.4, name: 'E 환경',     itemStyle: { color: '#7df0c8' } },
+          { value: 88.7, name: 'S 사회',     itemStyle: { color: '#ffb877' } },
+          { value: 95.1, name: 'G 지배구조', itemStyle: { color: '#c79bff' } }
+        ],
+        label: { show: true, color: '#eaf3ff', fontSize: 13, fontWeight: 700, formatter: '{b}\n{c}점' }
+      }]
+    });
+  });
+</script>
+</body>
+</html>

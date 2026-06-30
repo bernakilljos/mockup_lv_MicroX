@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV5 양자영감 리스크 최적화 · 사용자 · MicroRisk-X</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
+  <link rel="stylesheet" href="../assets/theme.css">
+  <script defer src="../assets/echarts.min.js"></script>
+  <script defer src="../assets/app-extra.js"></script>
+  <script defer src="../assets/left-nav.js"></script>
+  <style>
+    /* LV5 전용 스타일 */
+    .lv5-container {
+      display: flex;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    .lv5-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .lv5-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(6, 16, 28, 0.88);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+
+    .lv5-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .lv5-logo .mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      background: linear-gradient(135deg, #ff6b9d, #ff8aa3);
+      border: 1px solid rgba(255, 138, 163, 0.4);
+    }
+
+    .lv5-logo .text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lv5-logo .title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .lv5-logo .sub {
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .lv5-role-indicator {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: rgba(255, 138, 163, 0.15);
+      border: 1px solid rgba(255, 138, 163, 0.3);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #ff8aa3;
+    }
+
+    .lv5-content {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    /* KPI 스트립 */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      padding: 16px;
+      background: rgba(14, 29, 49, 0.6);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .kpi-card:hover {
+      background: rgba(14, 29, 49, 0.9);
+      border-color: rgba(255, 138, 163, 0.5);
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .kpi-unit {
+      font-size: 0.75rem;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+
+    .kpi-trend {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      background: rgba(255, 138, 163, 0.2);
+      color: #ff8aa3;
+    }
+
+    /* 섹션 헤더 */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      margin-top: 28px;
+    }
+
+    .section-header h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+    }
+
+    .section-header .badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 138, 163, 0.15);
+      color: #ff8aa3;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* 테이블 */
+    .table-wrapper {
+      background: rgba(14, 29, 49, 0.6);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .data-table thead {
+      background: rgba(6, 16, 28, 0.8);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .data-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      color: #ff8aa3;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+
+    .data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 138, 163, 0.1);
+      color: var(--txt);
+    }
+
+    .data-table tbody tr:hover {
+      background:rgba(255, 138, 163,0.30);
+      cursor: pointer;
+    }
+
+    /* 스테이터스 배지 */
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-waiting {
+      background: rgba(255, 184, 119, 0.2);
+      color: #ffb877;
+    }
+
+    .status-processing {
+      background: rgba(255, 138, 163, 0.2);
+      color: #ff8aa3;
+    }
+
+    .status-completed {
+      background: rgba(126, 240, 190, 0.2);
+      color: #7ef0be;
+    }
+
+    .status-failed {
+      background: rgba(255, 71, 87, 0.2);
+      color: #ff4757;
+    }
+
+    /* 차트 컨테이너 */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .chart-card {
+      background: rgba(14, 29, 49, 0.6);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      min-height: 300px;
+    }
+
+    .chart-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 250px;
+    }
+
+    /* 금액 포매팅 */
+    .amount {
+      font-family: 'JetBrains Mono', 'Consolas', monospace;
+      font-weight: 600;
+    }
+
+    /* 액션 버튼 */
+    .action-btn {
+      padding: 8px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 138, 163, 0.15);
+      color: #ff8aa3;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 138, 163, 0.3);
+      border-color: rgba(255, 138, 163, 0.6);
+    }
+
+    /* 텍스트 트림 */
+    .text-muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .text-small {
+      font-size: 0.8rem;
+    }
+
+    /* 모달 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 28px;
+      width: 90%;
+      max-width: 700px;
+      max-height: 80vh;
+      overflow-y: auto;
+      color: var(--txt);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-header h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+    }
+
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .modal-label {
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 80px;
+    }
+
+    .modal-value {
+      color: var(--txt);
+      flex: 1;
+    }
+
+    /* 사용자 뷰 인사말 */
+    .my-greeting {
+      padding: 16px;
+      background: linear-gradient(135deg, rgba(255, 138, 163, 0.15), rgba(255, 107, 157, 0.1));
+      border-left: 3px solid #ff8aa3;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .my-greeting-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .my-greeting-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 스크롤바 커스텀 */
+    .lv5-content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .lv5-content::-webkit-scrollbar-track {
+      background:rgba(255, 138, 163,0.30);
+    }
+
+    .lv5-content::-webkit-scrollbar-thumb {
+      background: rgba(255, 138, 163, 0.2);
+      border-radius: 4px;
+    }
+
+    .lv5-content::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 138, 163, 0.4);
+    }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body data-page="lv5-user">
+<script type="application/json" data-src="../assets/data/lv5-user.json">{
+  "metadata": {
+    "lv": 5,
+    "persona": "user",
+    "title": "양자 최적화 — 사용자뷰",
+    "description": "양자 최적화 결과 미리보기·내 작업 큐 확인",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "quboJobSummary": {
+    "waiting": 2,
+    "processing": 3,
+    "completed": 5,
+    "failed": 0,
+    "totalJobs": 10
+  },
+  "myOptimizationJobs": [
+    {
+      "id": "QUBO-001",
+      "name": "부정거래 조합 최적화",
+      "description": "이상거래 위험 조합 식별",
+      "variables": 128,
+      "constraints": 45,
+      "status": "completed",
+      "submittedDate": "2026-06-08T10:30:00+09:00",
+      "completedDate": "2026-06-09T14:20:00+09:00",
+      "runTime": "28시간 50분",
+      "topResult": "거래처 A, B, C 조합 위험도 72%",
+      "bestEnergy": -2847.5,
+      "iterations": 12500
+    },
+    {
+      "id": "QUBO-002",
+      "name": "자원 할당 최적화",
+      "description": "감시 인력 배치 최적화",
+      "variables": 256,
+      "constraints": 78,
+      "status": "processing",
+      "submittedDate": "2026-06-09T11:00:00+09:00",
+      "progress": "68%",
+      "estimatedCompletion": "2026-06-09T15:30:00+09:00",
+      "currentEnergy": -3421.2,
+      "iterations": 8750
+    },
+    {
+      "id": "QUBO-003",
+      "name": "현장 안전 규칙 최적화",
+      "description": "위험 구역별 우선순위 결정",
+      "variables": 64,
+      "constraints": 22,
+      "status": "processing",
+      "submittedDate": "2026-06-09T12:30:00+09:00",
+      "progress": "42%",
+      "estimatedCompletion": "2026-06-09T16:45:00+09:00",
+      "currentEnergy": -1658.3,
+      "iterations": 5250
+    },
+    {
+      "id": "QUBO-004",
+      "name": "포트폴리오 분산 최적화",
+      "description": "위험 자산 할당 조정",
+      "variables": 192,
+      "constraints": 56,
+      "status": "processing",
+      "submittedDate": "2026-06-09T13:15:00+09:00",
+      "progress": "25%",
+      "estimatedCompletion": "2026-06-10T09:00:00+09:00",
+      "currentEnergy": -2105.7,
+      "iterations": 3125
+    },
+    {
+      "id": "QUBO-005",
+      "name": "공급망 경로 최적화",
+      "description": "고위험 거래처 네트워크 분석",
+      "variables": 340,
+      "constraints": 95,
+      "status": "waiting",
+      "submittedDate": "2026-06-09T14:05:00+09:00",
+      "queuePosition": 5,
+      "estimatedStartTime": "2026-06-10T14:30:00+09:00",
+      "estimatedDuration": "36시간"
+    },
+    {
+      "id": "QUBO-006",
+      "name": "결재선 위험 검사",
+      "description": "결재 프로세스 이상 패턴",
+      "variables": 88,
+      "constraints": 31,
+      "status": "waiting",
+      "submittedDate": "2026-06-09T14:15:00+09:00",
+      "queuePosition": 6,
+      "estimatedStartTime": "2026-06-11T06:00:00+09:00"
+    },
+    {
+      "id": "QUBO-007",
+      "name": "거래처 신용 조합 분석",
+      "description": "연쇄 신용 위험 추적",
+      "variables": 156,
+      "constraints": 42,
+      "status": "completed",
+      "submittedDate": "2026-06-08T15:00:00+09:00",
+      "completedDate": "2026-06-09T10:30:00+09:00",
+      "runTime": "19시간 30분",
+      "topResult": "상위 3개 거래처 네트워크 위험도 65%"
+    },
+    {
+      "id": "QUBO-008",
+      "name": "법인카드 사용 패턴",
+      "description": "비정상 카드 사용 조합",
+      "variables": 112,
+      "constraints": 38,
+      "status": "completed",
+      "submittedDate": "2026-06-08T09:45:00+09:00",
+      "completedDate": "2026-06-08T21:15:00+09:00",
+      "runTime": "11시간 30분",
+      "topResult": "고위험 카드-상인 조합 4개 감지"
+    },
+    {
+      "id": "QUBO-009",
+      "name": "마진율 이상 감지",
+      "description": "판매 및 수익률 변칙",
+      "variables": 76,
+      "constraints": 20,
+      "status": "completed",
+      "submittedDate": "2026-06-07T16:30:00+09:00",
+      "completedDate": "2026-06-08T08:45:00+09:00",
+      "runTime": "16시간 15분",
+      "topResult": "7개 제품군 마진율 급락 신호"
+    },
+    {
+      "id": "QUBO-010",
+      "name": "감사 대상 선정",
+      "description": "감사 효율성 최대화",
+      "variables": 224,
+      "constraints": 68,
+      "status": "completed",
+      "submittedDate": "2026-06-07T10:00:00+09:00",
+      "completedDate": "2026-06-07T18:30:00+09:00",
+      "runTime": "8시간 30분",
+      "topResult": "상위 80개 거래 감사로 95% 위험 커버"
+    }
+  ],
+  "recentResultHighlight": {
+    "jobId": "QUBO-001",
+    "jobName": "부정거래 조합 최적화",
+    "topCombination": "거래처 A(2M), 거래처 B(1.5M), 거래처 C(800K)",
+    "totalAmount": "4.3M원",
+    "riskScore": "72/100",
+    "recommendation": "이 3개 거래처 조합이 가장 높은 위험도 — 우선 감시 필요",
+    "completionDate": "2026-06-09T14:20:00+09:00",
+    "insights": [
+      {
+        "insight": "모두 신규 등록 거래처",
+        "weight": "High"
+      },
+      {
+        "insight": "결재 권한 분산 패턴",
+        "weight": "High"
+      },
+      {
+        "insight": "해외 송금 채널 사용",
+        "weight": "Medium"
+      }
+    ]
+  },
+  "quantumClusterStatus": {
+    "qubitsAvailable": 128,
+    "temperature": "18mK",
+    "decoherence": "2.3μs",
+    "nextMaintenance": "2026-06-15"
+  }
+}</script>
+
+
+
+  <div class="lv5-container">
+    <div class="lv5-main">
+      <!-- 헤더 -->
+      <div class="lv5-header">
+        <div class="lv5-logo">
+          <div class="mark">⚛️</div>
+          <div class="text">
+            <div class="title">MicroRisk-X</div>
+            <div class="sub">양자영감 리스크 최적화</div>
+          </div>
+        </div>
+        <div class="lv5-role-indicator">
+          <span id="roleLabel">사용자</span>
+        </div>
+      </div>
+
+      <!-- 메인 콘텐츠 -->
+      <div class="lv5-content" id="mainContent">
+
+        <!-- 인사말 -->
+        <div class="my-greeting">
+          <div class="my-greeting-text">🎯 안녕하세요, 현대중공업 재무팀 김대리님 — 현재 진행 중인 양자영감 리스크 최적화 작업 <span id="userProcessingCount">3</span>건</div>
+          <div class="my-greeting-sub">내 부서의 최적화 작업 큐 상태와 완료된 결과를 확인할 수 있습니다. 가장 가까운 완료 시간부터 확인해주세요.</div>
+        </div>
+
+        <!-- 내 KPI — 컴팩트 그리드 (카드형 X) -->
+        <div class="my-kpi-row" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,138,163,0.18);border:1px solid rgba(255,138,163,0.22);border-radius:10px;overflow:hidden;margin-bottom:22px;font-family:Pretendard,sans-serif">
+          <div style="background:rgba(14,29,49,0.85);padding:14px 18px;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:11px;color:#9fb8db;font-weight:600;letter-spacing:0.6px;text-transform:uppercase">진행중 작업</div>
+            <div style="display:flex;align-items:baseline;gap:6px">
+              <span style="font-size:24px;font-weight:800;color:#ff8aa3;line-height:1">3</span>
+              <span style="font-size:13px;color:#dbeaff;font-weight:600">건</span>
+            </div>
+            <div style="font-size:11px;color:#9fb8db">평균 42% 진행</div>
+          </div>
+          <div style="background:rgba(14,29,49,0.85);padding:14px 18px;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:11px;color:#9fb8db;font-weight:600;letter-spacing:0.6px;text-transform:uppercase">대기 작업</div>
+            <div style="display:flex;align-items:baseline;gap:6px">
+              <span style="font-size:24px;font-weight:800;color:#ffb877;line-height:1">2</span>
+              <span style="font-size:13px;color:#dbeaff;font-weight:600">건</span>
+            </div>
+            <div style="font-size:11px;color:#9fb8db">예상 37시간</div>
+          </div>
+          <div style="background:rgba(14,29,49,0.85);padding:14px 18px;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:11px;color:#9fb8db;font-weight:600;letter-spacing:0.6px;text-transform:uppercase">완료 작업</div>
+            <div style="display:flex;align-items:baseline;gap:6px">
+              <span style="font-size:24px;font-weight:800;color:#7df0c8;line-height:1">5</span>
+              <span style="font-size:13px;color:#dbeaff;font-weight:600">건</span>
+            </div>
+            <div style="font-size:11px;color:#9fb8db">평균 절감 18%</div>
+          </div>
+          <div style="background:rgba(14,29,49,0.85);padding:14px 18px;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:11px;color:#9fb8db;font-weight:600;letter-spacing:0.6px;text-transform:uppercase">평균 신뢰도</div>
+            <div style="display:flex;align-items:baseline;gap:6px">
+              <span style="font-size:24px;font-weight:800;color:#7ce5ff;line-height:1">78</span>
+              <span style="font-size:13px;color:#dbeaff;font-weight:600">%</span>
+            </div>
+            <div style="font-size:11px;color:#7df0c8">+5% vs 일주일 전</div>
+          </div>
+        </div>
+
+        <!-- 내 최적화 작업 테이블 -->
+        <div class="section-header">
+          <h2>내 작업 큐</h2>
+          <div class="badge">10건</div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="userJobTable">
+            <thead>
+              <tr>
+                <th>작업명</th>
+                <th>문제유형</th>
+                <th>변수</th>
+                <th>제약</th>
+                <th>상태</th>
+                <th>진행</th>
+                <th>예상완료</th>
+                <th>결과</th>
+              </tr>
+            </thead>
+            <tbody id="userJobBody">
+              <!-- 동적으로 로드됨 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 최근 완료 결과 -->
+        <div class="section-header">
+          <h2>최근 완료 결과</h2>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <div class="chart-title">최적화 결과 비교</div>
+            <div class="chart-container" id="userChart1"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">신뢰도 추이</div>
+            <div class="chart-container" id="userChart2"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">🔬 솔버별 처리 시간 비교 (초)</div>
+            <div class="chart-container" id="userChart3"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">💰 누적 비용 절감 효과 (억원)</div>
+            <div class="chart-container" id="userChart4"></div>
+          </div>
+        </div>
+
+        <!-- 양자영감 리스크 최적화 설명 모달 버튼 -->
+        <div class="section-header">
+          <h2>더 알아보기</h2>
+        </div>
+        <button class="action-btn" style="background: rgba(255, 138, 163, 0.2); color: #ff8aa3; border: 1px solid rgba(255, 138, 163, 0.4);" onclick="openModal('quantumExplainModal')" onclick="event.stopPropagation()">
+          💡 양자영감 리스크 최적화가 뭐야? — 모달 풀이 열기
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 양자영감 리스크 최적화 설명 -->
+  <div class="modal" id="quantumExplainModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>⚛️ 양자영감 리스크 최적화가 뭐야?</h3>
+        <button class="modal-close" onclick="closeModal('quantumExplainModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row">
+          <div class="modal-label">핵심</div>
+          <div class="modal-value">
+            <strong>복합 최적화 문제를 양자영감 솔버로 빠르게 푸는 기술입니다.</strong>
+            예: 여러 거래처 조합 중 가장 위험한 것 찾기, 감시 인력 배치 최적화 등.
+          </div>
+        </div>
+        <div class="modal-row">
+          <div class="modal-label">언제 쓰나?</div>
+          <div class="modal-value">
+            선택지가 너무 많아서 컴퓨터도 일일이 계산하기 힘들 때.
+            예: 100개 거래처 조합(2^100가지) → 양자기 초고속 계산
+          </div>
+        </div>
+        <div class="modal-row">
+          <div class="modal-label">뭐가 좋나?</div>
+          <div class="modal-value">
+            • 기존 컴퓨터: 며칠 걸림 → 양자기: 수시간<br/>
+            • 정확도: 18% 평균 향상<br/>
+            • 비용: 컴퓨팅 자동화로 사람 노동 절감
+          </div>
+        </div>
+        <div class="modal-row">
+          <div class="modal-label">활용 예</div>
+          <div class="modal-value">
+            • 부정거래 조합 탐지<br/>
+            • 자원 할당 최적화<br/>
+            • 공급망 경로 최적<br/>
+            • 포트폴리오 분산
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 데이터 로드 함수
+    async function loadData() {
+      try {
+        const data = await fetch('../assets/data/lv5-user.json').then(r => r.json());
+        renderUserView(data);
+      } catch (err) {
+        console.error('데이터 로드 실패:', err);
+      }
+    }
+
+    function renderUserView(data) {
+      // KPI 업데이트
+      const summary = data.quboJobSummary;
+      document.getElementById('userProcessingCount').textContent = summary.processing;
+
+      // 작업 테이블 렌더 (CLAUDE.md § 7-5: optional chaining 금지)
+      const tbody = document.getElementById('userJobBody');
+      const fmtDate = (s) => (s && typeof s === 'string') ? s.substring(5, 10) : '-';
+      const statusLabel = (s) => s === 'completed' ? '완료' : s === 'processing' ? '진행중' : s === 'pending' ? '대기' : (s || '-');
+      tbody.innerHTML = data.myOptimizationJobs.map(job => {
+        const progress = job.status === 'processing' ? (job.progress + '%') : job.status === 'completed' ? '100%' : '대기';
+        const eta = job.status === 'completed' ? fmtDate(job.completedDate) : fmtDate(job.estimatedCompletion);
+        return `
+        <tr>
+          <td><strong>${job.name}</strong></td>
+          <td>${job.description || '-'}</td>
+          <td>${job.variables || 0}</td>
+          <td>${job.constraints || 0}</td>
+          <td><span class="status-badge status-${job.status}">${statusLabel(job.status)}</span></td>
+          <td>${progress}</td>
+          <td>${eta}</td>
+          <td><button class="action-btn" onclick="event.stopPropagation(); alert('결과 상세 보기 — ' + ${JSON.stringify(job.name)})">보기</button></td>
+        </tr>`;
+      }).join('');
+
+      // 차트 렌더 (ECharts)
+      setTimeout(() => {
+        renderUserCharts();
+      }, 100);
+    }
+
+    function renderUserCharts() {
+      // 최적화 결과 비교 (Bar) — 단위: 효율 지수 (기준 = 100)
+      const chart1 = echarts.init(document.getElementById('userChart1'));
+      chart1.setOption({
+        backgroundColor: 'transparent',
+        title: { text: '효율 지수 (기준 = 100)', left: 'center', top: 4, textStyle: { color: '#9fb8db', fontSize: 11.5, fontWeight: 500 } },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(6,16,28,0.92)',
+          borderColor: 'rgba(255,138,163,0.4)',
+          textStyle: { color: '#eaf3ff' },
+          formatter: function(p){ var v = p[0].value; return p[0].axisValueLabel + '<br/>효율 지수: <b>' + v + '</b> 점' + (v > 100 ? ' <span style=\"color:#7df0c8\">(+' + (v-100).toFixed(1) + '% 개선)</span>' : ''); }
+        },
+        grid: { left: 60, right: 30, top: 40, bottom: 36 },
+        xAxis: { type: 'category', data: ['기준값', '양자영감 최적화'], axisLabel: { color: '#9fb8db', fontSize: 12 } },
+        yAxis: { axisLabel: { color: '#9fb8db', fontSize: 11, formatter: '{value}점' }, splitLine: { lineStyle: { color: 'rgba(139,183,231,0.10)' } } },
+        series: [{
+          data: [
+            { value: 100, itemStyle: { color: '#9fb8db' } },
+            { value: 118.5, itemStyle: { color: '#ff8aa3' } }
+          ],
+          type: 'bar',
+          barWidth: '46%',
+          label: { show: true, position: 'top', color: '#eaf3ff', fontSize: 12, fontWeight: 700, formatter: '{c}점' }
+        }]
+      });
+
+      // 신뢰도 추이 (Line) — 단위: %
+      const chart2 = echarts.init(document.getElementById('userChart2'));
+      chart2.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(6,16,28,0.92)',
+          borderColor: 'rgba(255,138,163,0.4)',
+          textStyle: { color: '#eaf3ff' },
+          formatter: function(p){ return p[0].axisValueLabel + '<br/>신뢰도: <b>' + p[0].value + '%</b>'; }
+        },
+        grid: { left: 56, right: 20, top: 26, bottom: 32 },
+        xAxis: { type: 'category', data: ['1주일전', '5일전', '3일전', '어제', '오늘'], axisLabel: { color: '#9fb8db', fontSize: 11 } },
+        yAxis: { axisLabel: { color: '#9fb8db', fontSize: 11, formatter: '{value}%' }, splitLine: { lineStyle: { color: 'rgba(139,183,231,0.10)' } }, min: 70, max: 80 },
+        series: [{
+          data: [73, 75, 77, 76, 78],
+          type: 'line',
+          smooth: true,
+          symbolSize: 8,
+          lineStyle: { width: 2.5 },
+          itemStyle: { color: '#ff8aa3' },
+          areaStyle: { color: 'rgba(255,138,163,0.2)' },
+          label: { show: true, position: 'top', color: '#dbeaff', fontSize: 11, formatter: '{c}%' }
+        }]
+      });
+
+      // 차트 3: 솔버별 처리 시간 비교 (bar, 단위 초)
+      const chart3div = document.getElementById('userChart3');
+      if (chart3div) {
+        const chart3 = echarts.init(chart3div);
+        chart3.setOption({
+          tooltip: { trigger: 'axis', formatter: '{b}<br/>처리 시간: <b>{c}초</b>' },
+          grid: { left: 56, right: 24, top: 30, bottom: 36 },
+          xAxis: { type: 'category', data: ['QAOA','D-Wave','Classic SA','Hybrid'],
+            axisLine: { lineStyle: { color: '#ff8aa3' } },
+            axisLabel: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 } },
+          yAxis: { type: 'value', name: '초',
+            nameTextStyle: { color: '#9fb8db', fontSize: 12, fontWeight: 700 },
+            axisLabel: { color: '#9fb8db', fontSize: 12, fontWeight: 700, formatter: '{value}초' },
+            splitLine: { lineStyle: { color: 'rgba(255, 138, 163, 0.1)' } } },
+          series: [{
+            type: 'bar', barWidth: '46%',
+            data: [
+              { value: 42, itemStyle: { color: '#7df0c8' } },
+              { value: 28, itemStyle: { color: '#7ce5ff' } },
+              { value: 124, itemStyle: { color: '#ffb877' } },
+              { value: 18, itemStyle: { color: '#ff8aa3' } }
+            ],
+            itemStyle: { borderRadius: [6,6,0,0] },
+            label: { show: true, position: 'top', color: '#fff', fontSize: 14, fontWeight: 800, formatter: '{c}초' }
+          }]
+        });
+        window.addEventListener('resize', () => chart3.resize());
+      }
+
+      // 차트 4: 누적 비용 절감 효과 (line+area, 단위 억원)
+      const chart4div = document.getElementById('userChart4');
+      if (chart4div) {
+        const chart4 = echarts.init(chart4div);
+        chart4.setOption({
+          tooltip: { trigger: 'axis', formatter: '{b}<br/>절감: <b>{c}억원</b>' },
+          grid: { left: 60, right: 24, top: 30, bottom: 36 },
+          xAxis: { type: 'category', data: ['1월','2월','3월','4월','5월','6월'],
+            axisLine: { lineStyle: { color: '#ff8aa3' } },
+            axisLabel: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 } },
+          yAxis: { type: 'value', name: '억원',
+            nameTextStyle: { color: '#9fb8db', fontSize: 12, fontWeight: 700 },
+            axisLabel: { color: '#9fb8db', fontSize: 12, fontWeight: 700, formatter: '{value}억' },
+            splitLine: { lineStyle: { color: 'rgba(255, 138, 163, 0.1)' } } },
+          series: [{
+            type: 'line', smooth: true, symbolSize: 10,
+            data: [3.2, 6.8, 11.4, 17.2, 24.1, 32.4],
+            itemStyle: { color: '#7df0c8' }, lineStyle: { color: '#7df0c8', width: 3 },
+            areaStyle: { color: 'rgba(125, 240, 200, 0.22)' },
+            label: { show: true, position: 'top', color: '#fff', fontSize: 14, fontWeight: 800, formatter: '{c}억' }
+          }]
+        });
+        window.addEventListener('resize', () => chart4.resize());
+      }
+    }
+
+    // 모달 함수
+    function openModal(modalId) {
+      document.getElementById(modalId).classList.add('active');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('active');
+    }
+
+    // 초기 로드
+    window.addEventListener('load', () => {
+      loadData();
+    });
+
+    // 모달 배경 클릭 시 닫기
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal')) {
+        e.target.classList.remove('active');
+      }
+    });
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV6 자기개선 — 사용자뷰 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV6 User Specific Styles */
+    .lv6-user-page {
+      --lv-color: #7ce5ff;
+      --lv-color-dark: #06101c;
+      --lv-color-light: #c8e8ff;
+    }
+
+    /* Greeting Banner */
+    .greeting-banner {
+      padding: 24px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(60, 85, 120, 0.3) 0%, rgba(40, 60, 100, 0.2) 100%);
+      border: 1px solid rgba(124, 229, 255, 0.3);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .greeting-icon {
+      font-size: 2.5rem;
+      line-height: 1;
+    }
+
+    .greeting-text h2 {
+      font-size: 1.3rem;
+      color: #fff;
+      margin: 0 0 6px 0;
+      font-weight: 800;
+    }
+
+    .greeting-text p {
+      font-size: 0.95rem;
+      color: #a8d3ff;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* KPI Cards (4개) */
+    .kpi-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(124, 229, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card .label {
+      font-size: 0.75rem;
+      color: #7da0c0;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-card .value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .kpi-card .sub {
+      font-size: 0.72rem;
+      color: #7ce5ff;
+      margin-top: 4px;
+    }
+
+    /* New Pattern Alerts (3~5 cards) */
+    .new-patterns-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(124, 229, 255, 0.18);
+      margin-bottom: 24px;
+    }
+
+    .new-patterns-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pattern-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1200px) {
+      .pattern-cards { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 700px) {
+      .pattern-cards { grid-template-columns: 1fr; }
+    }
+    .pattern-card { min-height: 180px; }
+
+    .pattern-card {
+      padding: 18px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.3);
+      border: 1px solid rgba(124, 229, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pattern-card:hover {
+      background: rgba(20, 45, 75, 0.5);
+      border-color: rgba(124, 229, 255, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(124, 229, 255, 0.1);
+    }
+
+    .pattern-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    .pattern-icon {
+      font-size: 1.8rem;
+      flex-shrink: 0;
+    }
+
+    .pattern-time {
+      font-size: 0.7rem;
+      color: #7ce5ff;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pattern-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #c8e8ff;
+      line-height: 1.3;
+    }
+
+    .pattern-impact {
+      font-size: 0.80rem;
+      color: #a8d3ff;
+      line-height: 1.3;
+    }
+
+    .pattern-apply {
+      font-size: 0.75rem;
+      color: #7ce5ff;
+      padding: 6px 10px;
+      background: rgba(124, 229, 255, 0.15);
+      border-radius: 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      border: 1px solid rgba(124, 229, 255, 0.2);
+    }
+
+    .pattern-apply:hover {
+      background: rgba(124, 229, 255, 0.25);
+    }
+
+    /* Reasoning Modal */
+    .reasoning-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .reasoning-modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: rgba(14, 29, 49, 0.95);
+      border: 1px solid rgba(124, 229, 255, 0.3);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 70vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(124, 229, 255, 0.15);
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+      color: #fff;
+      margin: 0;
+    }
+
+    .modal-close {
+      font-size: 1.4rem;
+      color: #7ce5ff;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .reasoning-path {
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(60, 85, 120, 0.2);
+      border-left: 3px solid #7ce5ff;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #c8e8ff;
+    }
+
+    .reasoning-step {
+      font-weight: 700;
+      color: #7ce5ff;
+    }
+
+    /* Help Card */
+    .help-card {
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.3);
+      border: 1px solid rgba(124, 229, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .help-card:hover {
+      background: rgba(20, 45, 75, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .help-icon {
+      font-size: 1.8rem;
+    }
+
+    .help-title {
+      font-size: 0.90rem;
+      color: #c8e8ff;
+      font-weight: 700;
+    }
+
+    .help-desc {
+      font-size: 0.80rem;
+      color: #a8d3ff;
+      line-height: 1.3;
+    }
+
+    /* Timeline Section */
+    .timeline-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(124, 229, 255, 0.18);
+      margin-bottom: 24px;
+    }
+
+    .timeline-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 16px 0;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 16px;
+    }
+
+    .timeline-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #7ce5ff;
+      flex-shrink: 0;
+      margin-top: 2px;
+      position: relative;
+    }
+
+    .timeline-item:not(:last-child) .timeline-dot::after {
+      content: '';
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 16px;
+      background: rgba(124, 229, 255, 0.3);
+    }
+
+    .timeline-content {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(40, 60, 100, 0.2);
+      border-left: 2px solid #7ce5ff;
+    }
+
+    .timeline-date {
+      font-size: 0.75rem;
+      color: #7ce5ff;
+      font-weight: 700;
+    }
+
+    .timeline-title {
+      font-size: 0.90rem;
+      color: #c8e8ff;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+
+    .timeline-desc {
+      font-size: 0.80rem;
+      color: #a8d3ff;
+      line-height: 1.3;
+    }
+
+    /* Charts Section */
+    .charts-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(124, 229, 255, 0.18);
+    }
+
+    .charts-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 16px 0;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .chart-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chart-title {
+      font-size: 0.90rem;
+      font-weight: 600;
+      color: #7ce5ff;
+    }
+
+    #lv6UserChart1, #lv6UserChart2 {
+      min-height: 240px;
+      width: 100%;
+    }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/left-nav.js"></script>
+  <script defer src="../assets/app-extra.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body>
+  <div class="lv6-user-page">
+    <!-- Header with Nav -->
+    <div class="app-header">
+      <div class="header-content">
+        <h1>MicroRisk-X</h1>
+        <div class="nav-breadcrumb">
+          <span class="nav-item">LV6</span>
+          <span class="nav-divider">/</span>
+          <span class="nav-item active">자기개선</span>
+          <span class="nav-divider">/</span>
+          <span class="nav-item">사용자뷰</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="theme-toggle">🌙</div>
+        <div class="user-avatar">User</div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="app-container">
+      <!-- Greeting Banner -->
+      <div class="greeting-banner">
+        <div class="greeting-icon">🎯</div>
+        <div class="greeting-text">
+          <h2>AI가 이번 주 새로운 위험 패턴 3개를 발견했습니다</h2>
+          <p>자동 분석 완료. 아래에서 각 패턴의 판단 근거와 당신의 부서 적용 여부를 확인하세요.</p>
+        </div>
+      </div>
+
+      <!-- KPI Cards (4개) -->
+      <div class="kpi-cards">
+        <div class="kpi-card">
+          <div class="label">새 패턴 발견</div>
+          <div class="value">3</div>
+          <div class="sub">이번 주</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">대기 중</div>
+          <div class="value">7</div>
+          <div class="sub">검토 필요</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">완료된 개선</div>
+          <div class="value">12</div>
+          <div class="sub">누적</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">정확도 향상</div>
+          <div class="value">18%</div>
+          <div class="sub">지난 달 대비</div>
+        </div>
+      </div>
+
+      <!-- New Pattern Discoveries (3~5 cards) -->
+      <div class="new-patterns-section">
+        <h3>🔍 새로 발견된 패턴</h3>
+        <div class="pattern-cards">
+          <div class="pattern-card" onclick="openReasoningModal(event, '패턴 1: 거래 금액 이상거래')">
+            <div class="pattern-header">
+              <div class="pattern-icon">⚠️</div>
+              <div class="pattern-time">2시간 전</div>
+            </div>
+            <div class="pattern-name">패턴 1: 거래 금액 이상거래</div>
+            <div class="pattern-impact">예상 영향: 중간 / 결제 프로세스 지연 가능</div>
+            <div style="display: flex; gap: 8px;">
+              <span style="flex: 1; padding: 6px 10px; background: rgba(126, 240, 190, 0.15); border-radius: 4px; color: #7ef0be; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(126, 240, 190, 0.2);">✓ 우리 부서 적용</span>
+              <span style="flex: 1; padding: 6px 10px; background: rgba(124, 229, 255, 0.15); border-radius: 4px; color: #7ce5ff; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(124, 229, 255, 0.2);">상세 분석</span>
+            </div>
+          </div>
+
+          <div class="pattern-card" onclick="openReasoningModal(event, '패턴 2: 거래처 신뢰도 저하')">
+            <div class="pattern-header">
+              <div class="pattern-icon">📉</div>
+              <div class="pattern-time">4시간 전</div>
+            </div>
+            <div class="pattern-name">패턴 2: 거래처 신뢰도 저하</div>
+            <div class="pattern-impact">예상 영향: 높음 / 신규 계약 검토 권장</div>
+            <div style="display: flex; gap: 8px;">
+              <span style="flex: 1; padding: 6px 10px; background: rgba(255, 184, 119, 0.15); border-radius: 4px; color: #ffb877; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(255, 184, 119, 0.2);">미결정</span>
+              <span style="flex: 1; padding: 6px 10px; background: rgba(124, 229, 255, 0.15); border-radius: 4px; color: #7ce5ff; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(124, 229, 255, 0.2);">상세 분석</span>
+            </div>
+          </div>
+
+          <div class="pattern-card" onclick="openReasoningModal(event, '패턴 3: 결산 정보 불일치')">
+            <div class="pattern-header">
+              <div class="pattern-icon">🔴</div>
+              <div class="pattern-time">6시간 전</div>
+            </div>
+            <div class="pattern-name">패턴 3: 결산 정보 불일치</div>
+            <div class="pattern-impact">예상 영향: 낮음 / 정기 점검 항목</div>
+            <div style="display: flex; gap: 8px;">
+              <span style="flex: 1; padding: 6px 10px; background: rgba(126, 240, 190, 0.15); border-radius: 4px; color: #7ef0be; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(126, 240, 190, 0.2);">✓ 우리 부서 적용</span>
+              <span style="flex: 1; padding: 6px 10px; background: rgba(124, 229, 255, 0.15); border-radius: 4px; color: #7ce5ff; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(124, 229, 255, 0.2);">상세 분석</span>
+            </div>
+          </div>
+
+          <div class="pattern-card" onclick="openReasoningModal(event, '패턴 4: 미등록 거래처 결제 빈도 ↑')">
+            <div class="pattern-header">
+              <div class="pattern-icon">🟠</div>
+              <div class="pattern-time">8시간 전</div>
+            </div>
+            <div class="pattern-name">패턴 4: 미등록 거래처 결제 빈도 ↑</div>
+            <div class="pattern-impact">예상 영향: 높음 / 신뢰도 87% · 248건 적중</div>
+            <div style="display: flex; gap: 8px;">
+              <span style="flex: 1; padding: 6px 10px; background: rgba(255, 138, 163, 0.15); border-radius: 4px; color: #ff8aa3; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(255, 138, 163, 0.2);">⚠ 검토 필요</span>
+              <span style="flex: 1; padding: 6px 10px; background: rgba(124, 229, 255, 0.15); border-radius: 4px; color: #7ce5ff; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(124, 229, 255, 0.2);">상세 분석</span>
+            </div>
+          </div>
+
+          <div class="pattern-card" onclick="openReasoningModal(event, '패턴 5: 야간 시간대 대량 결제')">
+            <div class="pattern-header">
+              <div class="pattern-icon">🌙</div>
+              <div class="pattern-time">12시간 전</div>
+            </div>
+            <div class="pattern-name">패턴 5: 야간 시간대 대량 결제</div>
+            <div class="pattern-impact">예상 영향: 중간 / 신뢰도 82% · 156건 적중</div>
+            <div style="display: flex; gap: 8px;">
+              <span style="flex: 1; padding: 6px 10px; background: rgba(126, 240, 190, 0.15); border-radius: 4px; color: #7ef0be; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(126, 240, 190, 0.2);">✓ 우리 부서 적용</span>
+              <span style="flex: 1; padding: 6px 10px; background: rgba(124, 229, 255, 0.15); border-radius: 4px; color: #7ce5ff; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(124, 229, 255, 0.2);">상세 분석</span>
+            </div>
+          </div>
+
+          <div class="pattern-card" onclick="openReasoningModal(event, '패턴 6: 결재선 우회 시도')">
+            <div class="pattern-header">
+              <div class="pattern-icon">🛡️</div>
+              <div class="pattern-time">1일 전</div>
+            </div>
+            <div class="pattern-name">패턴 6: 결재선 우회 시도</div>
+            <div class="pattern-impact">예상 영향: 매우 높음 / 신뢰도 94% · 38건 적중</div>
+            <div style="display: flex; gap: 8px;">
+              <span style="flex: 1; padding: 6px 10px; background: rgba(255, 138, 163, 0.15); border-radius: 4px; color: #ff8aa3; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(255, 138, 163, 0.2);">⚠ 검토 필요</span>
+              <span style="flex: 1; padding: 6px 10px; background: rgba(124, 229, 255, 0.15); border-radius: 4px; color: #7ce5ff; font-size: 0.70rem; text-align: center; cursor: pointer; border: 1px solid rgba(124, 229, 255, 0.2);">상세 분석</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Help Card -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+        <div class="help-card" onclick="openReasoningModal(event, 'AI 판단 해석')">
+          <div class="help-icon">❓</div>
+          <div class="help-title">AI 판단 해석이란?</div>
+          <div class="help-desc">"위험 패턴" 을 AI가 5단계 추론 경로로 어떻게 발견했는지 투명하게 보여줍니다. 클릭하면 판단 근거를 확인할 수 있습니다.</div>
+        </div>
+        <div class="help-card">
+          <div class="help-icon">📚</div>
+          <div class="help-title">자기개선 시스템이란?</div>
+          <div class="help-desc">시간이 지남에 따라 더 정확한 패턴을 발견합니다. 당신의 피드백이 AI의 학습 데이터가 되어 다음 주 정확도가 올라갑니다.</div>
+        </div>
+      </div>
+
+      <!-- Timeline: Completed Improvements — 펼치기/접기 (HTML5 details) -->
+      <div class="timeline-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <h3 style="margin:0">📅 완료된 개선 사이클</h3>
+          <div style="display:flex;gap:8px">
+            <button onclick="document.querySelectorAll('.cycle-item').forEach(function(d){d.open=true})" style="padding:6px 12px;border-radius:6px;border:1px solid rgba(124,229,255,0.4);background:rgba(124,229,255,0.10);color:#7ce5ff;font-size:11.5px;font-weight:600;cursor:pointer">전체 펼치기</button>
+            <button onclick="document.querySelectorAll('.cycle-item').forEach(function(d){d.open=false})" style="padding:6px 12px;border-radius:6px;border:1px solid rgba(139,183,231,0.3);background:rgba(20,45,75,0.4);color:#9fb8db;font-size:11.5px;font-weight:600;cursor:pointer">전체 접기</button>
+          </div>
+        </div>
+        <style>
+          .cycle-item { background:rgba(14,29,49,0.62);border:1px solid rgba(124,229,255,0.18);border-radius:10px;margin-bottom:10px;font-family:Pretendard,sans-serif;overflow:hidden;transition:border-color 0.2s }
+          .cycle-item[open] { border-color:rgba(124,229,255,0.45);background:rgba(14,29,49,0.85) }
+          .cycle-item summary { padding:14px 18px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:14px;outline:none }
+          .cycle-item summary::-webkit-details-marker { display:none }
+          .cycle-item summary::before { content:'▸';color:#7ce5ff;font-size:13px;transition:transform 0.2s;display:inline-block;width:14px }
+          .cycle-item[open] summary::before { transform:rotate(90deg) }
+          .cycle-item summary:hover { background:rgba(124,229,255,0.04) }
+          .cycle-date { font-size:11.5px;color:#9fb8db;font-weight:600;letter-spacing:0.4px;font-variant-numeric:tabular-nums;min-width:96px }
+          .cycle-title { flex:1;font-size:13.5px;color:#eaf3ff;font-weight:700 }
+          .cycle-badge { font-size:10.5px;color:#7df0c8;background:rgba(126,240,200,0.15);padding:3px 9px;border-radius:99px;font-weight:700;letter-spacing:0.4px }
+          .cycle-body { padding:4px 18px 16px 46px;border-top:1px solid rgba(139,183,231,0.10);background:rgba(6,16,28,0.32) }
+          .cycle-body p { margin:10px 0 0;font-size:12.5px;color:#c8d8ef;line-height:1.6 }
+          .cycle-kv { display:grid;grid-template-columns:120px 1fr;gap:6px 14px;margin-top:10px;font-size:12px }
+          .cycle-kv dt { color:#9fb8db;font-weight:600 }
+          .cycle-kv dd { color:#eaf3ff;margin:0;font-weight:500 }
+        </style>
+        <div>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-06-05</span><span class="cycle-title">거래 금액 한도 초과 패턴 적용</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>신규 규정 도입 → 월별 거래 한도 20% 감소 → 시스템 안정화.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>재무팀 · 영업팀</dd>
+                <dt>적용 룰</dt><dd>R-AMT-007 (한도 초과 감지)</dd>
+                <dt>측정 효과</dt><dd>거래 한도 위반 -20% · 결재 지연 -8건</dd>
+                <dt>담당</dt><dd>박부장 (재무관리)</dd>
+              </dl>
+            </div>
+          </details>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-06-03</span><span class="cycle-title">계약 갱신 주기 자동화</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>발견된 패턴 기반 → 계약 관리 시스템 업데이트 → 자동 갱신율 87%.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>법무팀 · 구매팀</dd>
+                <dt>적용 룰</dt><dd>R-CTR-012 (계약 만료 사전 알림)</dd>
+                <dt>측정 효과</dt><dd>만료 누락 0건 · 자동 갱신율 87%</dd>
+                <dt>담당</dt><dd>김차장 (법무관리)</dd>
+              </dl>
+            </div>
+          </details>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-05-28</span><span class="cycle-title">지출 승인 절차 개선</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>AI 분석 결과 → 중복 승인 33% 감소 → 프로세스 효율 개선.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>재무팀 전체</dd>
+                <dt>적용 룰</dt><dd>R-APP-005 (중복 승인 차단)</dd>
+                <dt>측정 효과</dt><dd>중복 승인 -33% · 평균 처리시간 -25%</dd>
+                <dt>담당</dt><dd>서상무 (CFO)</dd>
+              </dl>
+            </div>
+          </details>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-05-20</span><span class="cycle-title">거래처 신뢰도 평가 기준 수정</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>분석 패턴 반영 → 신규 거래처 검증 강화 → 리스크 사전 차단.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>구매팀 · 신용평가</dd>
+                <dt>적용 룰</dt><dd>R-VEN-003 (미등록 거래처 차단)</dd>
+                <dt>측정 효과</dt><dd>신규 거래처 부정 적발 +12건</dd>
+                <dt>담당</dt><dd>이부장 (구매관리)</dd>
+              </dl>
+            </div>
+          </details>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-05-12</span><span class="cycle-title">월간 결산 점검 자동화</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>패턴 학습 → 결산 오류 사전 탐지 → 수정 시간 68% 단축.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>회계팀</dd>
+                <dt>적용 룰</dt><dd>R-CLS-009 (결산 일치성 검증)</dd>
+                <dt>측정 효과</dt><dd>결산 수정시간 -68% · 정확도 99.4%</dd>
+                <dt>담당</dt><dd>정대리 (회계)</dd>
+              </dl>
+            </div>
+          </details>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-04-30</span><span class="cycle-title">데이터 품질 기준 강화</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>AI 발견 이상거래 → 입력 폼 검증 규칙 추가 → 초기부터 오류 방지.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>전사 데이터 입력</dd>
+                <dt>적용 룰</dt><dd>R-DQ-014 (입력 검증)</dd>
+                <dt>측정 효과</dt><dd>입력 오류 -45% · 사후 정정 -22건</dd>
+                <dt>담당</dt><dd>아이티센코어 (시스템)</dd>
+              </dl>
+            </div>
+          </details>
+          <details class="cycle-item">
+            <summary><span class="cycle-date">2024-04-15</span><span class="cycle-title">거래 한도 초과 알림 도입</span><span class="cycle-badge">완료</span></summary>
+            <div class="cycle-body">
+              <p>패턴 감지 → 실시간 알림 시스템 구축 → 결제 지연 0건.</p>
+              <dl class="cycle-kv">
+                <dt>대상 부서</dt><dd>재무팀 · 결제팀</dd>
+                <dt>적용 룰</dt><dd>R-ALT-002 (한도 초과 실시간)</dd>
+                <dt>측정 효과</dt><dd>결제 지연 0건 · 알림 평균 응답 1.8시간</dd>
+                <dt>담당</dt><dd>김대리 (재무팀)</dd>
+              </dl>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Charts Section -->
+      <div class="charts-section">
+        <h3>📊 추이 및 분석</h3>
+        <div class="charts-grid">
+          <div class="chart-container">
+            <div class="chart-title">발견 패턴 유형별 분포</div>
+            <div id="lv6UserChart1"></div>
+          </div>
+          <div class="chart-container">
+            <div class="chart-title">월별 정확도 향상 추이</div>
+            <div id="lv6UserChart2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reasoning Modal -->
+  <div class="reasoning-modal" id="reasoningModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">AI 판단 해석</h3>
+        <button class="modal-close" onclick="closeReasoningModal()">✕</button>
+      </div>
+      <div id="modalBody">
+        <!-- 동적으로 채워짐 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 패턴별 판단 경로
+    const reasoningData = {
+      '패턴 1: 거래 금액 이상거래': [
+        '<div class="reasoning-path"><span class="reasoning-step">1단계 데이터 수집:</span> 지난 6개월 거래 금액 47,000건 수집</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">2단계 통계 분석:</span> 평균값 245만원 / 표준편차 89만원 → 3-시그마 초과 건 6건 발견</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">3단계 패턴 분류:</span> 6건 모두 월말 결제일 + 특정 거래처 → 체계적 편차 의심</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">4단계 검증:</span> 거래처 신용 평가 우수 → 정상 거래 확률 높음. 그러나 시스템상 한도 상향 미처리</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">5단계 결론:</span> 시스템 오류 가능성 중간(45%) / 정책 미정비 가능성 높음(55%) → 구체적 점검 권장</div>'
+      ],
+      '패턴 2: 거래처 신뢰도 저하': [
+        '<div class="reasoning-path"><span class="reasoning-step">1단계 데이터 수집:</span> 총 324개 활성 거래처 / 월별 신뢰도 점수 추이 12개월 수집</div>',
+        '<div class="reasoning-step">2단계 이상치 감지:</span> A거래처 신뢰도 점수 6개월간 88 → 72 → 61 추이 / 월 -4.5점 악화</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">3단계 원인 분석:</span> 납기 지연 5건 / 품질 이의 2건 / 대금 청구 오류 1건 → 운영상 불안정</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">4단계 리스크 평가:</span> 신규 계약 추진 중 / 신뢰도 하락 추세 지속 시 계약 불이행 확률 증가</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">5단계 결론:</span> 신규 계약 전 신뢰도 회복 방안 검토 권장 / 공급선 다각화 병행</div>'
+      ],
+      '패턴 3: 결산 정보 불일치': [
+        '<div class="reasoning-path"><span class="reasoning-step">1단계 데이터 수집:</span> 4월 결산 장부 vs 은행 명세서 자동 비교</div>',
+        '<div class="reasoning-step">2단계 불일치 검출:</span> 3건 거래 / 총액 126만원 / 인식 시점 차이 또는 기록 오류</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">3단계 분류:</span> 2건은 타이밍 차이(정상) / 1건은 기록 누락(오류)</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">4단계 검증:</span> 누락 거래 영수증 확인 / 담당자 면담 → 입력 실수 확인</div>',
+        '<div class="reasoning-path"><span class="reasoning-step">5단계 결론:</span> 정기점검 항목 / 입력 프로세스 재교육 제안</div>'
+      ],
+      'AI 판단 해석': [
+        '<div class="reasoning-path"><strong>AI 판단 해석</strong>은 MicroRisk-X LV6 자기개선 시스템의 핵심입니다.</div>',
+        '<div class="reasoning-path">📍 <strong>목적:</strong> "위험" 이라고만 하지 않고, AI가 어떤 데이터와 로직으로 그 위험을 발견했는지 5단계로 투명하게 설명합니다.</div>',
+        '<div class="reasoning-path">📍 <strong>5단계 구조:</strong><br>1) 데이터 수집 → 2) 통계/이상 감지 → 3) 패턴 분류 → 4) 추가 검증 → 5) 최종 결론 + 신뢰도</div>',
+        '<div class="reasoning-path">📍 <strong>활용:</strong> 당신은 이 5단계를 읽고 AI 결정에 동의/반대할 수 있습니다. 피드백은 다음 주 정확도 학습에 반영됩니다.</div>',
+        '<div class="reasoning-path">📍 <strong>이점:</strong> "블랙박스 AI" 가 아닌 "투명한 AI" → 당신의 신뢰와 제어 가능</div>'
+      ]
+    };
+
+    function openReasoningModal(e, key) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      var arr = reasoningData[key] || [];
+      var pairs = arr.map(function(html, i) {
+        // <span class="reasoning-step">N단계 X:</span> Y...
+        var m = html.match(/<span[^>]*class="reasoning-step"[^>]*>([^<]+)<\/span>([\s\S]*)/);
+        var label, value;
+        if (m) {
+          label = m[1].replace(/[:：]\s*$/, '').trim();
+          value = m[2].replace(/<[^>]+>/g, '').trim();
+        } else {
+          var plain = html.replace(/<[^>]+>/g, '').trim();
+          label = '단계 ' + (i + 1);
+          value = plain;
+        }
+        return [label, value || '-'];
+      });
+      var actions = [
+        { label: '✅ 동의', kind: 'primary', onclick: "(window.MRXX ? MRXX.toast('피드백 반영 — 다음 학습에 사용','info') : alert('피드백 반영 — 다음 학습에 사용')); MRXX.closeModal();" },
+        { label: '❌ 반대', kind: 'danger',  onclick: "(window.MRXX ? MRXX.toast('반대 피드백 — 재학습 큐','info') : alert('반대 피드백 — 재학습 큐')); MRXX.closeModal();" },
+        { label: '닫기',    kind: 'default', onclick: 'MRXX.closeModal()' }
+      ];
+      if (window.MRXX) MRXX.openModal({ tag: 'AI 판단 해석', title: key, sub: '5단계 추론 경로 · 데이터 → 통계 → 분류 → 검증 → 결론', html: MRXX.buildGrid(pairs) + MRXX.buildActions(actions) });
+    }
+
+    function closeReasoningModal() { if (window.MRXX) MRXX.closeModal(); }
+
+    // 차트 1: 발견 패턴 유형별 분포 — 범례 우측 + 수치화 + 큰 폰트
+    const chart1 = echarts.init(document.getElementById('lv6UserChart1'));
+    const option1 = {
+      tooltip: { trigger: 'item', formatter: '{b}<br/>패턴: <b>{c}건 ({d}%)</b>' },
+      legend: {
+        orient: 'vertical', right: 12, top: 'middle',
+        textStyle: { color: '#eaf3ff', fontSize: 14, fontWeight: 700 },
+        itemWidth: 16, itemHeight: 12, itemGap: 14
+      },
+      series: [{
+        name: '패턴 유형',
+        type: 'pie',
+        radius: ['44%', '68%'],
+        center: ['38%', '50%'],
+        avoidLabelOverlap: true,
+        data: [
+          { value: 12, name: '거래 이상',   itemStyle: { color: '#ff8aa3' } },
+          { value:  8, name: '신뢰도 저하', itemStyle: { color: '#ffb877' } },
+          { value:  5, name: '정산 오류',   itemStyle: { color: '#7ce5ff' } }
+        ],
+        label: { show: true, color: '#ffffff', fontSize: 16, fontWeight: 800, formatter: '{c}건' },
+        labelLine: { show: true, length: 12, length2: 8, lineStyle: { color: 'rgba(139,183,231,0.5)', width: 1.5 } },
+        emphasis: { scale: true, scaleSize: 8 }
+      }]
+    };
+    chart1.setOption(option1);
+
+    // 차트 2: 월별 정확도 향상 — 단위 % + 큰 폰트 + 수치화
+    const chart2 = echarts.init(document.getElementById('lv6UserChart2'));
+    const option2 = {
+      tooltip: { trigger: 'axis', formatter: '{b}<br/>정확도: <b>{c}%</b>' },
+      grid: { left: 60, right: 30, top: 36, bottom: 36 },
+      xAxis: {
+        type: 'category',
+        data: ['1월', '2월', '3월', '4월', '5월', '6월'],
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#eaf3ff', fontSize: 14, fontWeight: 700 }
+      },
+      yAxis: {
+        type: 'value',
+        name: '%',
+        nameTextStyle: { color: '#9fb8db', fontSize: 13, fontWeight: 700 },
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 13, fontWeight: 700, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: 'rgba(124, 229, 255, 0.1)' } }
+      },
+      series: [{
+        type: 'line',
+        data: [68, 72, 76, 81, 87, 92],
+        smooth: true,
+        symbolSize: 10,
+        itemStyle: { color: '#7ce5ff' },
+        lineStyle: { color: '#7ce5ff', width: 3 },
+        areaStyle: { color: 'rgba(124, 229, 255, 0.2)' },
+        label: { show: true, position: 'top', color: '#fff', fontSize: 14, fontWeight: 800, formatter: '{c}%' }
+      }]
+    };
+    chart2.setOption(option2);
+
+    window.addEventListener('resize', () => {
+      chart1.resize();
+      chart2.resize();
+    });
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

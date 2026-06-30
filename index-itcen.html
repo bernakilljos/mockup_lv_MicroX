@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaaS 대시보드 | MicroRisk-X</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <script defer src="assets/echarts.min.js"></script>
+  <script defer src="assets/app-extra.js"></script>
+  <script defer src="assets/left-nav.js"></script>
+  <style>
+    /* ============================================================
+       공통 스타일
+       ============================================================ */
+    .dashboard-container {
+      padding: 24px;
+    }
+
+    .page-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 6px 0;
+    }
+
+    .page-subtitle {
+      font-size: 0.95rem;
+      color: #9fb8db;
+      margin: 0 0 24px 0;
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 0.80rem;
+      color: #9fb8db;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .kpi-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #eaf3ff;
+      line-height: 1;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: #7ce5ff;
+      margin-top: 2px;
+    }
+
+    /* 섹션 */
+    .dashboard-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 16px 0;
+    }
+
+    /* 테이블 */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .data-table thead {
+      background: rgba(46, 98, 154, 0.25);
+      border-bottom: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .data-table th {
+      padding: 12px 14px;
+      text-align: left;
+      color: #8bc7ff;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(139, 183, 231, 0.09);
+      color: #c8d8ef;
+    }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(46, 98, 154, 0.15);
+    }
+
+    /* 차트 */
+    .chart-container {
+      min-height: 280px;
+      width: 100%;
+    }
+
+    .sankey-chart {
+      min-height: 320px;
+      width: 100%;
+    }
+
+    .scenario-chart {
+      min-height: 280px;
+      width: 100%;
+    }
+  
+/* [v9-fix3] customer-card 텍스트 가독성 강력 force (inline 우선순위) */
+.customer-card { background: rgba(20,45,75,0.55) !important; padding: 18px !important; min-height: 160px !important; }
+.customer-card .customer-name { color: #fff !important; font-size: 16px !important; font-weight: 800 !important; }
+.customer-card .customer-category { color: #dfb6ff !important; font-size: 13px !important; font-weight: 700 !important; }
+.customer-card .stat-label { color: #cfdcec !important; font-size: 12px !important; font-weight: 600 !important; }
+.customer-card .stat-value { color: #fff !important; font-size: 17px !important; font-weight: 800 !important; }
+.customer-card .industry-badge { color: #fff !important; font-size: 11.5px !important; padding: 3px 9px !important; background: rgba(124,229,255,0.18) !important; border-radius: 4px !important; }
+.customer-card .customer-icon { font-size: 28px !important; }
+
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body data-page="index-itcen">
+  <!-- TopBar -->
+  <div class="rms-header">
+    <div class="logo">
+      <div class="mark">🛡️</div>
+      <span>MicroRisk-X</span>
+      <span class="sub" id="roleLabel">SaaS 대시보드</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="demo-badge">Demo</div>
+    <div class="user">
+      <span id="userInfo">SaaS 운영팀</span>
+      <div class="avatar" id="userAvatar">I</div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="rms-container">
+    <!-- LeftSidebar (left-nav.js가 자동 inject) -->
+    <div class="rms-sidebar"></div>
+
+    <!-- Main Content -->
+    <div class="risk-section">
+      <div class="dashboard-view">
+        <div class="dashboard-container">
+
+          <h1 class="page-title">아이티센코어 (SaaS 운영자) 대시보드 — 아이티센코어</h1>
+          <p class="page-subtitle">멀티 테넌트 사업 관제 · B2B2B 매출 추적</p>
+
+          <!-- KPI Strip (7개) -->
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">🏢 활성 고객사</div>
+              <div class="kpi-value" id="itcen-kpi-tenants">5,142</div>
+              <div class="kpi-sub">고객사</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">💰 연간 구독료 (ARR)</div>
+              <div class="kpi-value">25억원</div>
+              <div class="kpi-sub">2026년 목표치 기준</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">📈 순매출유지율 (NRR)</div>
+              <div class="kpi-value">112%</div>
+              <div class="kpi-sub">좋은 신호</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">⭐ 평균 고객만족도</div>
+              <div class="kpi-value">4.6/5.0</div>
+              <div class="kpi-sub">만족도 높음</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">⚠️ 해지 위험</div>
+              <div class="kpi-value">2</div>
+              <div class="kpi-sub">고객사</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">✨ 신규 가입</div>
+              <div class="kpi-value" style="color: #7ef0be;">+5</div>
+              <div class="kpi-sub">이달 기준</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">🎯 갱신률</div>
+              <div class="kpi-value">96%</div>
+              <div class="kpi-sub">연간 기준</div>
+            </div>
+          </div>
+
+          <!-- 고객사 테이블 -->
+          <div class="dashboard-section">
+            <h3 class="section-title">📊 고객사 포트폴리오 (34개)</h3>
+            <table class="data-table" style="font-size: 0.82rem;">
+              <thead>
+                <tr>
+                  <th>테넌트 ID</th>
+                  <th>회사명</th>
+                  <th>업종</th>
+                  <th>구독 플랜</th>
+                  <th>월간요금(MRR)</th>
+                  <th>시작일</th>
+                  <th>고객만족도</th>
+                  <th>갱신확률</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TNT-001</strong></td>
+                  <td>세아제강 회계팀</td>
+                  <td>대형 제조</td>
+                  <td>엔터프라이즈</td>
+                  <td><strong>85,000,000원</strong></td>
+                  <td>2025-01-15</td>
+                  <td><span style="color: #7ef0be;">4.9/5</span></td>
+                  <td>100%</td>
+                </tr>
+                <tr>
+                  <td><strong>TNT-002</strong></td>
+                  <td>현대중공업 감사실</td>
+                  <td>대형 제조</td>
+                  <td>엔터프라이즈</td>
+                  <td><strong>72,000,000원</strong></td>
+                  <td>2025-03-20</td>
+                  <td><span style="color: #7ef0be;">4.8/5</span></td>
+                  <td>99%</td>
+                </tr>
+                <tr>
+                  <td><strong>TNT-003</strong></td>
+                  <td>롯데건설 컴플라이언스</td>
+                  <td>건설 · 부동산</td>
+                  <td>프로페셔널</td>
+                  <td><strong>45,000,000원</strong></td>
+                  <td>2025-02-10</td>
+                  <td><span style="color: #7ef0be;">4.7/5</span></td>
+                  <td>95%</td>
+                </tr>
+                <tr>
+                  <td><strong>TNT-004</strong></td>
+                  <td>한국전력 리스크 관리</td>
+                  <td>에너지</td>
+                  <td>엔터프라이즈</td>
+                  <td><strong>68,000,000원</strong></td>
+                  <td>2025-04-01</td>
+                  <td><span style="color: #ffb877;">4.2/5</span></td>
+                  <td>75% 🚨</td>
+                </tr>
+                <tr>
+                  <td><strong>TNT-005</strong></td>
+                  <td>신한은행 내부감시</td>
+                  <td>제조</td>
+                  <td>프로페셔널</td>
+                  <td><strong>52,000,000원</strong></td>
+                  <td>2025-05-05</td>
+                  <td><span style="color: #ff8aa3;">3.1/5</span></td>
+                  <td>45% 🚨</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4 세그먼트 + 매출 시나리오 -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+            <div class="dashboard-section">
+              <h3 class="section-title">🎯 고객 세그먼트 (연간요금 비중)</h3>
+              <div class="chart-container" id="itcen-chart1"></div>
+            </div>
+            <div class="dashboard-section">
+              <h3 class="section-title">📈 3년 매출 시나리오</h3>
+              <div class="chart-container" id="itcen-chart2"></div>
+            </div>
+          </div>
+
+          <!-- 라이선스 큐 -->
+          <div class="dashboard-section">
+            <h3 class="section-title">🔑 라이선스 발급·만료 큐</h3>
+            <table class="data-table" style="font-size: 0.85rem;">
+              <thead>
+                <tr>
+                  <th>이벤트</th>
+                  <th>테넌트</th>
+                  <th>회사명</th><th>사용자 라이선스</th>
+                  <th>예정일</th>
+                  <th>상태</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>📤 발급 예정</td>
+                  <td>TNT-015</td>
+                  <td><strong>유진기업</strong> <span style="color:#9fb8db;font-size:11px">(신규)</span></td>
+                  <td>50명</td>
+                  <td>2026-06-15</td>
+                  <td><span style="color: #7ce5ff;">준비 중</span></td>
+                </tr>
+                <tr>
+                  <td>⚠️ 만료 예정</td>
+                  <td>TNT-008</td>
+                  <td><strong>현대중공업</strong></td>
+                  <td>100명</td>
+                  <td>2026-06-20</td>
+                  <td><span style="color: #ffb877;">갱신 대기</span></td>
+                </tr>
+                <tr>
+                  <td>📤 발급 예정</td>
+                  <td>TNT-012</td>
+                  <td><strong>한진건설</strong> <span style="color:#9fb8db;font-size:11px">(확장)</span></td>
+                  <td>25명 추가</td>
+                  <td>2026-06-18</td>
+                  <td><span style="color: #7ce5ff;">승인됨</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 시스템 상태 -->
+          <div class="dashboard-section">
+            <h3 class="section-title">⚙️ 멀티 테넌트 인프라 상태</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+              <div style="padding: 12px; border-radius: 8px; background: rgba(31, 63, 105, 0.15); border: 1px solid rgba(139, 183, 231, 0.1);">
+                <div style="font-size: 0.75rem; color: #9fb8db; margin-bottom: 4px;">API 게이트웨이</div>
+                <div style="font-size: 1.3rem; color: #7ef0be; font-weight: 700;">✓ 정상</div>
+                <div style="font-size: 0.70rem; color: #9fb8db; margin-top: 4px;">응답시간: 1.2ms</div>
+              </div>
+              <div style="padding: 12px; border-radius: 8px; background: rgba(31, 63, 105, 0.15); border: 1px solid rgba(139, 183, 231, 0.1);">
+                <div style="font-size: 0.75rem; color: #9fb8db; margin-bottom: 4px;">데이터베이스</div>
+                <div style="font-size: 1.3rem; color: #7ef0be; font-weight: 700;">✓ 정상</div>
+                <div style="font-size: 0.70rem; color: #9fb8db; margin-top: 4px;">가용률: 99.99%</div>
+              </div>
+              <div style="padding: 12px; border-radius: 8px; background: rgba(31, 63, 105, 0.15); border: 1px solid rgba(139, 183, 231, 0.1);">
+                <div style="font-size: 0.75rem; color: #9fb8db; margin-bottom: 4px;">메시지 큐</div>
+                <div style="font-size: 1.3rem; color: #7ef0be; font-weight: 700;">✓ 정상</div>
+                <div style="font-size: 0.70rem; color: #9fb8db; margin-top: 4px;">처리량: 12.5천/초</div>
+              </div>
+              <div style="padding: 12px; border-radius: 8px; background: rgba(31, 63, 105, 0.15); border: 1px solid rgba(139, 183, 231, 0.1);">
+                <div style="font-size: 0.75rem; color: #9fb8db; margin-bottom: 4px;">스토리지</div>
+                <div style="font-size: 1.3rem; color: #ffb877; font-weight: 700;">⚠️ 주의</div>
+                <div style="font-size: 0.70rem; color: #9fb8db; margin-top: 4px;">사용률: 82%</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // 페이지 로드 시 로그인 확인
+      if (!localStorage.getItem('mrx_employee_id')) {
+        window.location.href = 'login.html';
+      }
+
+      // 로그아웃 함수
+      window.logout = function() {
+        localStorage.removeItem('mrx_role');
+        localStorage.removeItem('mrx_employee_id');
+        localStorage.removeItem('mrx_login_time');
+        window.location.href = 'login.html';
+      };
+
+      // 차트 1·2 init — echarts 로드 폴링 (defer 보장)
+      function _initItcenCharts() {
+        if (!window.echarts) { setTimeout(_initItcenCharts, 100); return; }
+        var chartDiv1 = document.getElementById('itcen-chart1');
+        if (chartDiv1 && window.echarts) {
+          var chart1 = window.echarts.init(chartDiv1);
+          var option1 = {
+            color: ['#8bc7ff', '#ffb877', '#c79bff', '#7df0c8'],
+            backgroundColor: 'transparent',
+            textStyle: { color: '#c8d8ef', fontFamily: 'Noto Sans KR, sans-serif' },
+            tooltip: { backgroundColor: 'rgba(6, 16, 28, 0.9)', borderColor: '#7ce5ff', textStyle: { color: '#eaf3ff' } },
+            series: [{
+              type: 'pie',
+              radius: ['35%', '60%'],
+              data: [
+                { value: 65, name: '기업 CFO (65%)' },
+                { value: 20, name: '제조·물류 (20%)' },
+                { value: 10, name: '보험사 (10%)' },
+                { value: 5, name: '기타 (5%)' }
+              ],
+              label: { color: '#9fb8db', fontSize: 11 }
+            }]
+          };
+          chart1.setOption(option1);
+          window.addEventListener('resize', () => chart1.resize());
+        }
+
+        // 차트 2: 3년 매출 시나리오
+        var chartDiv2 = document.getElementById('itcen-chart2');
+        if (chartDiv2 && window.echarts) {
+          var chart2 = window.echarts.init(chartDiv2);
+          var option2 = {
+            color: ['#7ce5ff', '#c79bff'],
+            backgroundColor: 'transparent',
+            textStyle: { color: '#c8d8ef', fontFamily: 'Noto Sans KR, sans-serif' },
+            tooltip: { backgroundColor: 'rgba(6, 16, 28, 0.9)', borderColor: '#7ce5ff', textStyle: { color: '#eaf3ff' } },
+            xAxis: {
+              type: 'category',
+              data: ['2026', '2027', '2028', '2029', '2030', '2031', '2032'],
+              axisLabel: { color: '#9fb8db', fontSize: 11 },
+              axisLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.2)' } }
+            },
+            yAxis: [
+              {
+                type: 'value',
+                axisLabel: { color: '#9fb8db', fontSize: 11 },
+                splitLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.1)' } }
+              },
+              {
+                type: 'value',
+                position: 'right',
+                axisLabel: { color: '#c79bff', fontSize: 11 }
+              }
+            ],
+            series: [
+              {
+                name: '전체 연간요금 (억원)',
+                data: [25, 40, 62, 95, 140, 200, 280],
+                type: 'line',
+                smooth: true,
+                symbol: 'circle',
+                symbolSize: 6,
+                itemStyle: { color: '#7ce5ff' },
+                areaStyle: { color: 'rgba(124, 229, 255, 0.1)' },
+                label: { show: true, color: '#eaf3ff', fontSize: 10, fontWeight: 'bold' }
+              },
+              {
+                name: 'SaaS 구독 비중 (%)',
+                data: [30, 45, 60, 72, 80, 85, 88],
+                type: 'line',
+                smooth: true,
+                symbol: 'square',
+                symbolSize: 5,
+                itemStyle: { color: '#c79bff' },
+                yAxisIndex: 1,
+                label: { show: true, color: '#c79bff', fontSize: 10 }
+              }
+            ]
+          };
+          chart2.setOption(option2);
+          window.addEventListener('resize', () => chart2.resize());
+        }
+      }
+      _initItcenCharts();
+      window.addEventListener('load', _initItcenCharts);
+    })();
+  </script>
+
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

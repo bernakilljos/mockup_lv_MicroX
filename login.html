@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | MicroRisk-X</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
+  <link rel="stylesheet" href="assets/theme.css">
+  <style>
+    body {
+      background: #06101c;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Noto Sans KR', 'Pretendard', 'Malgun Gothic', sans-serif;
+      color: #c8d8ef;
+    }
+
+    .login-container {
+      width: 96vw;
+      max-width: 1680px;
+      flex: 0 0 auto;
+      padding: 40px;
+      box-sizing: border-box;
+    }
+
+    .login-card {
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+      border-radius: 16px;
+      padding: 48px 56px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      width: 100%;
+      max-width: 760px;
+      box-sizing: border-box;
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .login-logo {
+      font-size: 3rem;
+      margin-bottom: 16px;
+    }
+
+    .login-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 6px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .login-subtitle {
+      font-size: 0.95rem;
+      color: #9fb8db;
+      margin: 0;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.90rem;
+      font-weight: 600;
+      color: #9fb8db;
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid rgba(139, 183, 231, 0.25);
+      border-radius: 8px;
+      background: rgba(31, 63, 105, 0.15);
+      color: #eaf3ff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+    }
+
+    .form-group input[type="text"]:focus,
+    .form-group input[type="password"]:focus {
+      outline: none;
+      border-color: rgba(139, 183, 231, 0.5);
+      background: rgba(31, 63, 105, 0.25);
+      box-shadow: 0 0 12px rgba(139, 183, 231, 0.1);
+    }
+
+    .role-section {
+      margin-bottom: 32px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(139, 183, 231, 0.1);
+    }
+
+    .role-section-label {
+      font-size: 0.90rem;
+      font-weight: 600;
+      color: #9fb8db;
+      margin-bottom: 14px;
+      display: block;
+      letter-spacing: 0.02em;
+    }
+
+    .role-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .role-option {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid rgba(139, 183, 231, 0.2);
+      border-radius: 8px;
+      background: rgba(31, 63, 105, 0.1);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .role-option:hover {
+      background:rgba(139, 183, 231,0.30);
+      border-color: rgba(139, 183, 231, 0.3);
+    }
+
+    .role-option input[type="radio"] {
+      margin: 0 10px 0 0;
+      cursor: pointer;
+      accent-color: #7ce5ff;
+      width: 18px;
+      height: 18px;
+    }
+
+    .role-option label {
+      margin: 0;
+      flex: 1;
+      cursor: pointer;
+      font-size: 0.95rem;
+      color: #c8d8ef;
+      font-weight: 500;
+    }
+
+    .role-option-emoji {
+      font-size: 1.2rem;
+      margin-right: 8px;
+      margin-left: -4px;
+    }
+
+    .role-option input[type="radio"]:checked + label {
+      color: #eaf3ff;
+      font-weight: 600;
+    }
+
+    .role-option:has(input[type="radio"]:checked) {
+      background: rgba(124, 229, 255, 0.1);
+      border-color: rgba(124, 229, 255, 0.3);
+    }
+
+    .login-button {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid rgba(139, 183, 231, 0.4);
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(124, 229, 255, 0.25), rgba(139, 183, 231, 0.15));
+      color: #eaf3ff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .login-button:hover {
+      background: linear-gradient(135deg, rgba(124, 229, 255, 0.35), rgba(139, 183, 231, 0.25));
+      border-color: rgba(139, 183, 231, 0.6);
+      box-shadow: 0 8px 24px rgba(124, 229, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .login-button:active {
+      transform: translateY(0);
+    }
+
+    .demo-credentials {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(139, 183, 231, 0.1);
+      font-size: 0.85rem;
+      color: #9fb8db;
+      line-height: 1.6;
+    }
+
+    .demo-credentials p {
+      margin: 0 0 8px 0;
+    }
+
+    .demo-credentials strong {
+      color: #7ce5ff;
+    }
+
+    .error-message {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(255, 139, 163, 0.15);
+      border: 1px solid rgba(255, 139, 163, 0.3);
+      color: #ff8ba3;
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+    }
+
+    .error-message.show {
+      display: block;
+    }
+    /* login-no-padding — left-nav 의 body padding 강제 reset */
+    body { padding: 0 !important; margin: 0 !important; }
+    
+  </style>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body data-page="login">
+  <div class="login-container">
+    <div class="login-card">
+      <!-- 헤더 -->
+      <div class="login-header">
+        <div class="login-logo">🛡️</div>
+        <h1 class="login-title">MicroRisk-X</h1>
+        <p class="login-subtitle">AI 리스크 통합 관제 시스템</p>
+      </div>
+
+      <!-- 에러 메시지 -->
+      <div class="error-message" id="errorMessage"></div>
+
+      <!-- 로그인 폼 -->
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="employeeId">사번</label>
+          <input type="text" id="employeeId" name="employeeId" placeholder="예: 0521" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password">비밀번호</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required>
+        </div>
+
+        <!-- 역할 선택 -->
+        <div class="role-section">
+          <span class="role-section-label">역할 선택</span>
+          <div class="role-options">
+            <div class="role-option">
+              <input type="radio" id="roleUser" name="role" value="c" checked>
+              <label for="roleUser">
+                <span class="role-option-emoji">👤</span>
+                <span>현대중공업 사용자</span>
+              </label>
+            </div>
+            <div class="role-option">
+              <input type="radio" id="roleAdmin" name="role" value="a">
+              <label for="roleAdmin">
+                <span class="role-option-emoji">🛡️</span>
+                <span>현대중공업 관리자 (감사·통제)</span>
+              </label>
+            </div>
+            <div class="role-option">
+              <input type="radio" id="roleItcen" name="role" value="itcen">
+              <label for="roleItcen">
+                <span class="role-option-emoji">🏢</span>
+                <span>아이티센코어 (SaaS 운영자)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 로그인 버튼 -->
+        <button type="submit" class="login-button">로그인</button>
+      </form>
+
+      <!-- 데모 자격증명 -->
+      <div class="demo-credentials">
+        <p><strong>데모 계정:</strong></p>
+        <p>사번: <strong>0521</strong><br>비밀번호: <strong>demo1234</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // 폼 제출 처리
+      document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const employeeId = document.getElementById('employeeId').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const role = document.querySelector('input[name="role"]:checked').value;
+
+        // 간단한 검증 (데모)
+        if (!employeeId || !password) {
+          showError('사번과 비밀번호를 입력해주세요.');
+          return;
+        }
+
+        if (employeeId !== '0521' || password !== 'demo1234') {
+          showError('사번 또는 비밀번호가 올바르지 않습니다.');
+          return;
+        }
+
+        // 역할 저장
+        localStorage.setItem('mrx_role', role);
+        localStorage.setItem('mrx_employee_id', employeeId);
+        localStorage.setItem('mrx_login_time', new Date().toISOString());
+
+        // 대시보드로 이동 (역할별 페이지 직접 진입)
+        window.location.href = 'index-' + role + '.html';
+      });
+
+      // 에러 메시지 표시
+      function showError(message) {
+        const errorEl = document.getElementById('errorMessage');
+        errorEl.textContent = message;
+        errorEl.classList.add('show');
+        setTimeout(() => {
+          errorEl.classList.remove('show');
+        }, 4000);
+      }
+
+      // 페이지 로드 시 기존 로그인 확인
+      window.addEventListener('DOMContentLoaded', function() {
+        const savedRole = localStorage.getItem('mrx_role');
+        if (savedRole && ['c','a','itcen'].indexOf(savedRole) >= 0) {
+          // 이미 로그인되어 있으면 자기 역할 대시보드로 직접 이동
+          window.location.href = 'index-' + savedRole + '.html';
+        }
+      });
+    })();
+  </script>
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

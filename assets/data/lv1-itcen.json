@@ -1,0 +1,382 @@
+{
+  "metadata": {
+    "lv": 1,
+    "persona": "itcen",
+    "title": "LV1 기업 리스크 — SaaS 운영 관제",
+    "description": "멀티 테넌트 LV1 모듈 운영 현황 및 고객사 생태계",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "operationKpi": [
+    {
+      "id": "kpi-op-001",
+      "label": "활성 테넌트",
+      "value": 127,
+      "unit": "사",
+      "subtext": "LV1 구독사",
+      "trend": "+8",
+      "changePercent": "+6.7%",
+      "color": "#8bc7ff"
+    },
+    {
+      "id": "kpi-op-002",
+      "label": "LV1 모듈 매출",
+      "value": "2,340",
+      "unit": "백만원/월",
+      "subtext": "월간 경상 매출액",
+      "trend": "+1.8억원",
+      "changePercent": "+8.3%",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-op-003",
+      "label": "평균 사용량",
+      "value": "62.4",
+      "unit": "%",
+      "subtext": "라이선스 대비",
+      "trend": "+4.2%p",
+      "changePercent": "↑",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-op-004",
+      "label": "고객 만족도",
+      "value": "4.71",
+      "unit": "점/5.0",
+      "subtext": "월간 CSAT",
+      "trend": "+0.12",
+      "changePercent": "↑",
+      "color": "#c79bff"
+    },
+    {
+      "id": "kpi-op-005",
+      "label": "신규 가입",
+      "value": 14,
+      "unit": "사",
+      "subtext": "지난 30일",
+      "trend": "+3",
+      "changePercent": "+27.3%",
+      "color": "#7ce5ff"
+    },
+    {
+      "id": "kpi-op-006",
+      "label": "해지 위험",
+      "value": 7,
+      "unit": "사",
+      "subtext": "갱신 확률 <60%",
+      "trend": "-2",
+      "changePercent": "-22.2%",
+      "color": "#ff8aa3"
+    }
+  ],
+  "tenantMetrics": [
+    {
+      "tenantId": "TENANT-0001",
+      "companyName": "세아제강",
+      "industry": "제조",
+      "subscriptionPlan": "엔터프라이즈",
+      "mrr": 42000000,
+      "arr": 504000000,
+      "usagePercent": 78.5,
+      "lv1RuleCount": 156,
+      "lv1TransactionVol": 24580,
+      "startDate": "2025-01-10",
+      "renewalDate": "2026-01-10",
+      "renewalProbability": 98,
+      "csat": 4.9,
+      "riskFlag": false
+    },
+    {
+      "tenantId": "TENANT-0002",
+      "companyName": "LG 디스플레이",
+      "industry": "제조",
+      "subscriptionPlan": "프리미엄",
+      "mrr": 28500000,
+      "arr": 342000000,
+      "usagePercent": 71.2,
+      "lv1RuleCount": 98,
+      "lv1TransactionVol": 15420,
+      "startDate": "2025-03-15",
+      "renewalDate": "2026-03-15",
+      "renewalProbability": 95,
+      "csat": 4.8,
+      "riskFlag": false
+    },
+    {
+      "tenantId": "TENANT-0003",
+      "companyName": "현대 로보틱스",
+      "industry": "로봇·자동화",
+      "subscriptionPlan": "프리미엄",
+      "mrr": 18900000,
+      "arr": 226800000,
+      "usagePercent": 65.8,
+      "lv1RuleCount": 72,
+      "lv1TransactionVol": 8920,
+      "startDate": "2025-05-20",
+      "renewalDate": "2026-05-20",
+      "renewalProbability": 88,
+      "csat": 4.6,
+      "riskFlag": false
+    },
+    {
+      "tenantId": "TENANT-0004",
+      "companyName": "DB손보",
+      "industry": "보험",
+      "subscriptionPlan": "프리미엄",
+      "mrr": 16200000,
+      "arr": 194400000,
+      "usagePercent": 58.3,
+      "lv1RuleCount": 64,
+      "lv1TransactionVol": 7240,
+      "startDate": "2025-06-01",
+      "renewalDate": "2026-06-01",
+      "renewalProbability": 92,
+      "csat": 4.7,
+      "riskFlag": false
+    },
+    {
+      "tenantId": "TENANT-0005",
+      "companyName": "포스코 건설",
+      "industry": "건설",
+      "subscriptionPlan": "프리미엄",
+      "mrr": 14100000,
+      "arr": 169200000,
+      "usagePercent": 52.1,
+      "lv1RuleCount": 48,
+      "lv1TransactionVol": 5680,
+      "startDate": "2025-07-10",
+      "renewalDate": "2026-07-10",
+      "renewalProbability": 82,
+      "csat": 4.4,
+      "riskFlag": true
+    },
+    {
+      "tenantId": "TENANT-0006",
+      "companyName": "SK 이노베이션",
+      "industry": "화학·에너지",
+      "subscriptionPlan": "스탠다드",
+      "mrr": 12800000,
+      "arr": 153600000,
+      "usagePercent": 48.7,
+      "lv1RuleCount": 56,
+      "lv1TransactionVol": 4920,
+      "startDate": "2025-08-15",
+      "renewalDate": "2026-08-15",
+      "renewalProbability": 78,
+      "csat": 4.3,
+      "riskFlag": true
+    },
+    {
+      "tenantId": "TENANT-0007",
+      "companyName": "GS 리테일",
+      "industry": "물류",
+      "subscriptionPlan": "스탠다드",
+      "mrr": 11500000,
+      "arr": 138000000,
+      "usagePercent": 44.2,
+      "lv1RuleCount": 40,
+      "lv1TransactionVol": 3560,
+      "startDate": "2025-09-05",
+      "renewalDate": "2026-09-05",
+      "renewalProbability": 75,
+      "csat": 4.2,
+      "riskFlag": true
+    },
+    {
+      "tenantId": "TENANT-0008",
+      "companyName": "CJ 제일제당",
+      "industry": "식품·음료",
+      "subscriptionPlan": "스탠다드",
+      "mrr": 9600000,
+      "arr": 115200000,
+      "usagePercent": 38.9,
+      "lv1RuleCount": 32,
+      "lv1TransactionVol": 2840,
+      "startDate": "2025-10-01",
+      "renewalDate": "2026-10-01",
+      "renewalProbability": 72,
+      "csat": 4.1,
+      "riskFlag": true
+    },
+    {
+      "tenantId": "TENANT-0009",
+      "companyName": "롯데 마트",
+      "industry": "물류",
+      "subscriptionPlan": "라이트",
+      "mrr": 7200000,
+      "arr": 86400000,
+      "usagePercent": 31.5,
+      "lv1RuleCount": 24,
+      "lv1TransactionVol": 1920,
+      "startDate": "2025-11-10",
+      "renewalDate": "2026-11-10",
+      "renewalProbability": 68,
+      "csat": 3.9,
+      "riskFlag": true
+    },
+    {
+      "tenantId": "TENANT-0010",
+      "companyName": "아모레퍼시픽",
+      "industry": "화장품·미용",
+      "subscriptionPlan": "라이트",
+      "mrr": 5800000,
+      "arr": 69600000,
+      "usagePercent": 27.3,
+      "lv1RuleCount": 16,
+      "lv1TransactionVol": 1240,
+      "startDate": "2025-12-01",
+      "renewalDate": "2026-12-01",
+      "renewalProbability": 65,
+      "csat": 3.7,
+      "riskFlag": true
+    }
+  ],
+  "industrySegmentation": [
+    {
+      "name": "제조·철강",
+      "count": 34,
+      "arrMillion": 456,
+      "percentOfTotal": 18.8,
+      "avgRuleCount": 124,
+      "color": "#8bc7ff"
+    },
+    {
+      "name": "제조·로봇",
+      "count": 42,
+      "arrMillion": 634,
+      "percentOfTotal": 26.1,
+      "avgRuleCount": 95,
+      "color": "#7df0c8"
+    },
+    {
+      "name": "물류·물류",
+      "count": 28,
+      "arrMillion": 312,
+      "percentOfTotal": 12.8,
+      "avgRuleCount": 68,
+      "color": "#ffb877"
+    },
+    {
+      "name": "건설·부동산",
+      "count": 15,
+      "arrMillion": 289,
+      "percentOfTotal": 11.9,
+      "avgRuleCount": 56,
+      "color": "#c79bff"
+    },
+    {
+      "name": "기타(화학·에너지·식품·미디어)",
+      "count": 8,
+      "arrMillion": 434,
+      "percentOfTotal": 17.9,
+      "avgRuleCount": 72,
+      "color": "#ff8aa3"
+    }
+  ],
+  "mrr_by_quarter": [
+    {
+      "period": "2025 1분기",
+      "value": 1240,
+      "unit": "백만원"
+    },
+    {
+      "period": "2025 2분기",
+      "value": 1620,
+      "unit": "백만원"
+    },
+    {
+      "period": "2025 3분기",
+      "value": 1890,
+      "unit": "백만원"
+    },
+    {
+      "period": "2025 4분기",
+      "value": 2150,
+      "unit": "백만원"
+    },
+    {
+      "period": "2026 1분기",
+      "value": 2340,
+      "unit": "백만원"
+    }
+  ],
+  "licenseQueue": [
+    {
+      "id": "LIC-001",
+      "companyName": "현대 자동차",
+      "appliedDate": "2026-06-08",
+      "planType": "엔터프라이즈",
+      "estimatedMonthly": 35000000,
+      "priority": "high",
+      "status": "승인 대기"
+    },
+    {
+      "id": "LIC-002",
+      "companyName": "삼성전자",
+      "appliedDate": "2026-06-07",
+      "planType": "엔터프라이즈",
+      "estimatedMonthly": 48000000,
+      "priority": "high",
+      "status": "계약 협상중"
+    },
+    {
+      "id": "LIC-003",
+      "companyName": "SK 텔레콤",
+      "appliedDate": "2026-06-05",
+      "planType": "프리미엄",
+      "estimatedMonthly": 22000000,
+      "priority": "medium",
+      "status": "검토 대기"
+    },
+    {
+      "id": "LIC-004",
+      "companyName": "KT 그룹",
+      "appliedDate": "2026-06-03",
+      "planType": "프리미엄",
+      "estimatedMonthly": 19000000,
+      "priority": "medium",
+      "status": "검토 중"
+    }
+  ],
+  "ruleAdoptionByIndustry": [
+    {
+      "industry": "제조·철강",
+      "ruleCategories": {
+        "fraud_detection": 45,
+        "compliance": 38,
+        "approval_control": 28,
+        "vendor_control": 13
+      },
+      "avgRulesPerTenant": 124
+    },
+    {
+      "industry": "제조·로봇",
+      "ruleCategories": {
+        "purchase_control": 52,
+        "vendor_control": 35,
+        "budget_control": 22,
+        "account_control": 18
+      },
+      "avgRulesPerTenant": 95
+    },
+    {
+      "industry": "물류·물류",
+      "ruleCategories": {
+        "inventory_control": 28,
+        "vendor_control": 24,
+        "amount_control": 16,
+        "temporal_anomaly": 12
+      },
+      "avgRulesPerTenant": 68
+    },
+    {
+      "industry": "건설·부동산",
+      "ruleCategories": {
+        "budget_control": 22,
+        "vendor_control": 18,
+        "approval_control": 12,
+        "documentation": 8
+      },
+      "avgRulesPerTenant": 56
+    }
+  ]
+}

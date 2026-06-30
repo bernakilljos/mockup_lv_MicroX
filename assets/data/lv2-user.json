@@ -1,0 +1,234 @@
+{
+  "metadata": {
+    "lv": 2,
+    "persona": "user",
+    "title": "에이전트·자동화 리스크 — 사용자뷰",
+    "description": "내 부서가 사용 중인 AI Agent의 건강 상태·오류 빠르게 파악",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "myKpi": {
+    "activeAgents": 3,
+    "healthyCount": 2,
+    "warningCount": 1,
+    "errorCount": 0,
+    "toolCallsToday": 156,
+    "successRate": "96.8%"
+  },
+  "departmentAgentStatus": {
+    "summary": {
+      "healthy": 2,
+      "warning": 1,
+      "error": 0,
+      "total": 3
+    },
+    "agents": [
+      {
+        "id": "BOT-2026-0101",
+        "name": "거래분석 Agent",
+        "description": "이상거래 패턴 분석 및 탐지",
+        "status": "healthy",
+        "healthScore": 98,
+        "lastToolCall": "2026-06-09T14:20:00+09:00",
+        "toolCallsToday": 78,
+        "errorRate": 0.1,
+        "permissions": ["read_transaction", "analyze_anomaly", "export_report"],
+        "owner": "재무팀",
+        "uptime": "99.8%",
+        "deploymentDate": "2026-01-15"
+      },
+      {
+        "id": "BOT-2026-0102",
+        "name": "규칙검증 Agent",
+        "description": "탐지 규칙 자동 검증 및 테스트",
+        "status": "healthy",
+        "healthScore": 97,
+        "lastToolCall": "2026-06-09T14:18:00+09:00",
+        "toolCallsToday": 45,
+        "errorRate": 0.3,
+        "permissions": ["read_rules", "test_rules", "simulate_rules"],
+        "owner": "재무팀",
+        "uptime": "99.5%",
+        "deploymentDate": "2026-02-01"
+      },
+      {
+        "id": "BOT-2026-0301",
+        "name": "문서검증 Bot",
+        "description": "거래 증빙 자료 형식 및 완전성 검증",
+        "status": "warning",
+        "healthScore": 72,
+        "lastToolCall": "2026-06-09T13:45:00+09:00",
+        "toolCallsToday": 33,
+        "errorRate": 2.8,
+        "permissions": ["read_docs", "validate_format"],
+        "owner": "재무팀",
+        "uptime": "94.2%",
+        "deploymentDate": "2026-03-10",
+        "warnings": ["타임아웃 증가 추세", "메모리 사용률 80% 초과"]
+      }
+    ]
+  },
+  "recentToolCalls": [
+    {
+      "id": "CALL-001",
+      "timestamp": "2026-06-09T14:20:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "transaction_analyzer",
+      "status": "success",
+      "duration": "145ms",
+      "inputSize": "2.3MB",
+      "outputSize": "450KB"
+    },
+    {
+      "id": "CALL-002",
+      "timestamp": "2026-06-09T14:18:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_validator",
+      "status": "success",
+      "duration": "89ms",
+      "rulesChecked": 12
+    },
+    {
+      "id": "CALL-003",
+      "timestamp": "2026-06-09T14:15:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "anomaly_detector",
+      "status": "success",
+      "duration": "234ms",
+      "anomaliesFound": 8
+    },
+    {
+      "id": "CALL-004",
+      "timestamp": "2026-06-09T14:10:00+09:00",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "tool": "document_validator",
+      "status": "failed",
+      "duration": "512ms",
+      "errorMessage": "타임아웃 (15초 초과)",
+      "retryCount": 1
+    },
+    {
+      "id": "CALL-005",
+      "timestamp": "2026-06-09T14:05:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_tester",
+      "status": "success",
+      "duration": "156ms",
+      "testsRun": 24,
+      "testsPassed": 23
+    },
+    {
+      "id": "CALL-006",
+      "timestamp": "2026-06-09T13:55:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "data_exporter",
+      "status": "success",
+      "duration": "342ms",
+      "recordsExported": 3456
+    },
+    {
+      "id": "CALL-007",
+      "timestamp": "2026-06-09T13:45:00+09:00",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "tool": "ocr_processor",
+      "status": "failed",
+      "duration": "2100ms",
+      "errorMessage": "메모리 부족",
+      "retryCount": 0
+    },
+    {
+      "id": "CALL-008",
+      "timestamp": "2026-06-09T13:30:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_updater",
+      "status": "success",
+      "duration": "78ms",
+      "rulesUpdated": 3
+    }
+  ],
+  "requestQueue": [
+    {
+      "id": "REQ-001",
+      "type": "permission",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "requestedTool": "external_api_caller",
+      "requestedBy": "박매니저",
+      "department": "재무팀",
+      "requestDate": "2026-06-09T10:30:00+09:00",
+      "status": "pending",
+      "reason": "외부 신용등급 API 연동 권한 요청",
+      "priority": "high"
+    },
+    {
+      "id": "REQ-002",
+      "type": "rule",
+      "requestedTool": "new_fraud_rule",
+      "requestedBy": "김대리",
+      "department": "재무팀",
+      "requestDate": "2026-06-08T15:20:00+09:00",
+      "status": "pending",
+      "reason": "해외 송금 부정거래 탐지 규칙 추가 신청",
+      "priority": "high"
+    },
+    {
+      "id": "REQ-003",
+      "type": "permission",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "requestedTool": "write_audit_log",
+      "requestedBy": "이과장",
+      "department": "재무팀",
+      "requestDate": "2026-06-07T14:15:00+09:00",
+      "status": "pending",
+      "reason": "감사 로그 작성 권한 요청",
+      "priority": "medium"
+    },
+    {
+      "id": "REQ-004",
+      "type": "resource",
+      "agent": "BOT-2026-0301",
+      "agentName": "문서검증 Bot",
+      "requestedResource": "memory_increase",
+      "requestedBy": "박매니저",
+      "department": "재무팀",
+      "requestDate": "2026-06-09T12:00:00+09:00",
+      "status": "approved",
+      "reason": "메모리 부족 문제 해결 (2GB → 4GB 요청)",
+      "priority": "high"
+    }
+  ],
+  "errorSummary": {
+    "today": 5,
+    "thisWeek": 18,
+    "thisMonth": 42,
+    "errorTrend": "↑",
+    "topErrorTypes": [
+      {
+        "type": "timeout",
+        "count": 2,
+        "rate": "40%",
+        "affectedAgent": "BOT-2026-0301"
+      },
+      {
+        "type": "api_error",
+        "count": 2,
+        "rate": "40%",
+        "affectedAgent": "BOT-2026-0301"
+      },
+      {
+        "type": "permission_denied",
+        "count": 1,
+        "rate": "20%",
+        "affectedAgent": "BOT-2026-0102"
+      }
+    ]
+  }
+}

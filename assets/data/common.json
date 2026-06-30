@@ -1,0 +1,172 @@
+{
+  "currentUser": {
+    "id": "EMP-2026-1001",
+    "name": "김대리",
+    "department": "재무팀",
+    "role": "Operator",
+    "avatar": "K",
+    "permissions": ["view", "approve", "process"]
+  },
+  "departments": [
+    "재무팀",
+    "리스크팀",
+    "보안팀",
+    "운영팀",
+    "R&D팀",
+    "내부감사팀",
+    "고객지원팀"
+  ],
+  "userRoles": [
+    {
+      "id": "ROLE-001",
+      "name": "Viewer",
+      "permissions": ["read"]
+    },
+    {
+      "id": "ROLE-002",
+      "name": "Operator",
+      "permissions": ["read", "approve", "process"]
+    },
+    {
+      "id": "ROLE-003",
+      "name": "Approver",
+      "permissions": ["read", "approve", "decision"]
+    },
+    {
+      "id": "ROLE-004",
+      "name": "Admin",
+      "permissions": ["read", "write", "delete", "manage"]
+    }
+  ],
+  "environment": {
+    "type": "Demo",
+    "region": "Korea",
+    "version": "2.1",
+    "lastUpdate": "2026-06-09T14:23:45+09:00"
+  },
+  "userData": {
+    "employees": [
+      {
+        "id": "EMP-2026-1001",
+        "name": "김대리",
+        "department": "재무팀",
+        "role": "Operator"
+      },
+      {
+        "id": "EMP-2026-1002",
+        "name": "박매니저",
+        "department": "운영팀",
+        "role": "Approver"
+      },
+      {
+        "id": "EMP-2026-1003",
+        "name": "이과장",
+        "department": "리스크팀",
+        "role": "Operator"
+      },
+      {
+        "id": "EMP-2026-1004",
+        "name": "최팀장",
+        "department": "보안팀",
+        "role": "Admin"
+      },
+      {
+        "id": "EMP-2026-1005",
+        "name": "정분석가",
+        "department": "R&D팀",
+        "role": "Operator"
+      },
+      {
+        "id": "EMP-2026-1006",
+        "name": "오감시자",
+        "department": "내부감사팀",
+        "role": "Approver"
+      },
+      {
+        "id": "EMP-2026-1007",
+        "name": "황지원가",
+        "department": "고객지원팀",
+        "role": "Operator"
+      }
+    ],
+    "aiAgents": [
+      {
+        "id": "BOT-2026-0101",
+        "name": "거래분석 Agent",
+        "type": "fraud_detection",
+        "status": "active"
+      },
+      {
+        "id": "BOT-2026-0102",
+        "name": "규칙검증 Agent",
+        "type": "rule_check",
+        "status": "active"
+      },
+      {
+        "id": "BOT-2026-0201",
+        "name": "로봇제어 Agent",
+        "type": "robot_control",
+        "status": "active"
+      },
+      {
+        "id": "BOT-2026-0202",
+        "name": "현장감시 Agent",
+        "type": "site_monitoring",
+        "status": "active"
+      }
+    ]
+  },
+  "severityLevels": {
+    "high": {
+      "label": "높음",
+      "color": "#ff4757",
+      "emoji": "🚨"
+    },
+    "medium": {
+      "label": "중간",
+      "color": "#ffb02e",
+      "emoji": "⚠️"
+    },
+    "low": {
+      "label": "낮음",
+      "color": "#7ce5ff",
+      "emoji": "ℹ️"
+    }
+  },
+  "statuses": {
+    "pending": {
+      "label": "대기중",
+      "color": "#9fb8db"
+    },
+    "processing": {
+      "label": "진행중",
+      "color": "#ffb877"
+    },
+    "completed": {
+      "label": "완료",
+      "color": "#7ef0be"
+    },
+    "rejected": {
+      "label": "거부",
+      "color": "#ff8aa3"
+    }
+  },
+  "levelColors": {
+    "lv1": "#8bc7ff",
+    "lv2": "#c79bff",
+    "lv3": "#7df0c8",
+    "lv4": "#ffb877",
+    "lv5": "#ff8aa3",
+    "lv6": "#7ce5ff",
+    "lv7": "#dbeaff"
+  },
+  "levelNames": {
+    "lv1": "기업 리스크",
+    "lv2": "에이전트·자동화 리스크",
+    "lv3": "물리 AI·현장 리스크",
+    "lv4": "리스크 트윈",
+    "lv5": "양자 최적화",
+    "lv6": "자기개선 자동점검",
+    "lv7": "AI 내부감사"
+  }
+}

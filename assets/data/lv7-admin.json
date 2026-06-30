@@ -1,0 +1,228 @@
+{
+  "metadata": {
+    "lv": 7,
+    "persona": "admin",
+    "title": "AI 내부감사 — 관리자뷰",
+    "description": "감사 계획·실행 상태·증거 무결성·감사 시뮬레이션 정책 관리",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "globalKpi": [
+    {
+      "id": "kpi-001",
+      "label": "감사 계획",
+      "value": 8,
+      "unit": "개",
+      "trend": "+1",
+      "color": "#dbeaff"
+    },
+    {
+      "id": "kpi-002",
+      "label": "진행중",
+      "value": 2,
+      "unit": "개",
+      "trend": "-1",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-003",
+      "label": "월별 완료",
+      "value": 12,
+      "unit": "개",
+      "trend": "+2",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-004",
+      "label": "증거 무결성율",
+      "value": "100%",
+      "unit": "확인",
+      "trend": "0%",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-005",
+      "label": "감사 시뮬 정합률",
+      "value": "98.3%",
+      "unit": "일치도",
+      "trend": "+0.5%p",
+      "color": "#8bc7ff"
+    },
+    {
+      "id": "kpi-006",
+      "label": "해석가능율",
+      "value": "96.5%",
+      "unit": "확인도",
+      "trend": "+1.2%p",
+      "color": "#c79bff"
+    }
+  ],
+  "auditPlans": [
+    {
+      "id": "PLAN-001",
+      "name": "2026년 상반기 재무감사",
+      "scope": "재무팀 전체",
+      "description": "거래·통제·증빙 완전 검증",
+      "startDate": "2026-05-15T09:00:00+09:00",
+      "plannedEndDate": "2026-06-15T17:00:00+09:00",
+      "actualEndDate": "2026-06-09T10:30:00+09:00",
+      "status": "completed",
+      "progress": 100,
+      "auditor": "오감시자",
+      "department": "재무팀",
+      "findingCount": 2,
+      "verdict": "적정"
+    },
+    {
+      "id": "PLAN-002",
+      "name": "Q2 운영 내부감사",
+      "scope": "운영팀 프로세스",
+      "description": "업무 흐름·자산관리·현장 점검",
+      "startDate": "2026-05-20T09:00:00+09:00",
+      "plannedEndDate": "2026-06-20T17:00:00+09:00",
+      "actualEndDate": "2026-06-05T14:15:00+09:00",
+      "status": "completed",
+      "progress": 100,
+      "auditor": "오감시자",
+      "department": "운영팀",
+      "findingCount": 0,
+      "verdict": "적정"
+    },
+    {
+      "id": "PLAN-003",
+      "name": "리스크팀 통제 검증",
+      "scope": "리스크관리 정책",
+      "description": "Rule 수행·정책 준수 점검",
+      "startDate": "2026-05-10T09:00:00+09:00",
+      "plannedEndDate": "2026-06-10T17:00:00+09:00",
+      "actualEndDate": "2026-06-01T16:45:00+09:00",
+      "status": "completed",
+      "progress": 100,
+      "auditor": "오감시자",
+      "department": "리스크팀",
+      "findingCount": 3,
+      "verdict": "개선필요"
+    },
+    {
+      "id": "PLAN-004",
+      "name": "고객지원 품질 감사",
+      "scope": "고객지원팀",
+      "description": "서비스 품질·응답성·준수율",
+      "startDate": "2026-06-08T09:00:00+09:00",
+      "plannedEndDate": "2026-06-22T17:00:00+09:00",
+      "estimatedEndDate": "2026-06-12T17:00:00+09:00",
+      "status": "inProgress",
+      "progress": 65,
+      "progressBar": "████████░░░░░░",
+      "auditor": "오감시자",
+      "department": "고객지원팀",
+      "preliminaryFinding": "양호"
+    },
+    {
+      "id": "PLAN-005",
+      "name": "R&D팀 자동화 감시",
+      "scope": "자동화 도구 및 프로세스",
+      "description": "에이전트·Tool 권한 검증",
+      "startDate": "2026-05-01T09:00:00+09:00",
+      "plannedEndDate": "2026-06-01T17:00:00+09:00",
+      "actualEndDate": "2026-05-28T11:20:00+09:00",
+      "status": "completed",
+      "progress": 100,
+      "auditor": "오감시자",
+      "department": "R&D팀",
+      "findingCount": 0,
+      "verdict": "적정"
+    },
+    {
+      "id": "PLAN-006",
+      "name": "보안팀 정책 준수",
+      "scope": "정보보안 정책",
+      "description": "정책 준수율·감시 로그 검증",
+      "startDate": "2026-05-10T09:00:00+09:00",
+      "plannedEndDate": "2026-05-31T17:00:00+09:00",
+      "actualEndDate": "2026-05-22T13:00:00+09:00",
+      "status": "completed",
+      "progress": 100,
+      "auditor": "오감시자",
+      "department": "보안팀",
+      "findingCount": 0,
+      "verdict": "적정"
+    },
+    {
+      "id": "PLAN-007",
+      "name": "내부감사팀 자체 감사",
+      "scope": "감사 자체 프로세스",
+      "description": "감사 독립성·품질 점검",
+      "startDate": "2026-06-20T09:00:00+09:00",
+      "plannedEndDate": "2026-07-04T17:00:00+09:00",
+      "status": "scheduled",
+      "progress": 0,
+      "auditor": "오감시자",
+      "department": "내부감사팀"
+    },
+    {
+      "id": "PLAN-008",
+      "name": "상반기 종합 감시",
+      "scope": "전사 통제 현황",
+      "description": "전체 부서별 통합 평가",
+      "startDate": "2026-06-30T09:00:00+09:00",
+      "plannedEndDate": "2026-07-15T17:00:00+09:00",
+      "status": "scheduled",
+      "progress": 0,
+      "auditor": "오감시자",
+      "department": "전사"
+    }
+  ],
+  "evidenceIntegrityCheck": {
+    "totalEvidence": 256,
+    "integrityPass": 256,
+    "integrityFail": 0,
+    "verificationRate": "100%",
+    "chainValidated": "100%",
+    "tamperingDetected": 0,
+    "timestampVerified": 256,
+    "lastCheck": "2026-06-09T14:00:00+09:00",
+    "nextCheck": "2026-06-10T14:00:00+09:00"
+  },
+  "auditTwinPolicies": [
+    {
+      "id": "APOL-001",
+      "name": "AI 판정근거 자동 생성",
+      "description": "모든 AI 판정에 근거 자동 기록",
+      "enabled": true,
+      "coverage": "모든 감사 대상",
+      "implementationDate": "2026-04-01"
+    },
+    {
+      "id": "APOL-002",
+      "name": "AI 판단 해석 의무화",
+      "description": "위험 감사는 Mechanistic 해석 필수",
+      "enabled": true,
+      "coverage": "High Risk 감사만",
+      "implementationDate": "2026-05-01"
+    },
+    {
+      "id": "APOL-003",
+      "name": "증빙 체인 무결성 검증",
+      "description": "모든 증거 패키지 암호화 검증",
+      "enabled": true,
+      "coverage": "모든 증거 패키지",
+      "implementationDate": "2026-03-15"
+    },
+    {
+      "id": "APOL-004",
+      "name": "Audit Twin 동기화",
+      "description": "실제 감사와 시뮬레이션 일치 확인",
+      "enabled": true,
+      "coverage": "모든 감사",
+      "implementationDate": "2026-05-15",
+      "syncAccuracy": "98.3%"
+    }
+  ],
+  "auditTwinMetrics": {
+    "simulationAccuracy": "98.3%",
+    "predictionAccuracy": "96.8%",
+    "interpretabilityScore": "96.5%",
+    "auditTrailCompleteness": "100%",
+    "evidenceRetention": "12개월"
+  }
+}

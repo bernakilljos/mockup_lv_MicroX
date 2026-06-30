@@ -1,0 +1,367 @@
+{
+  "metadata": {
+    "lv": 1,
+    "persona": "user",
+    "title": "기업 리스크 — 사용자뷰",
+    "description": "내 처리할 알람·이상거래 확인 및 빠른 응답",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "myKpi": {
+    "todayAlerts": 13,
+    "highSeverity": 4,
+    "mediumSeverity": 7,
+    "lowSeverity": 2,
+    "responseTime": "1.8시간",
+    "target": "4시간"
+  },
+  "myAlerts": {
+    "summary": {
+      "total": 13,
+      "high": 4,
+      "medium": 7,
+      "low": 2
+    },
+    "alerts": [
+      {
+        "id": "A001",
+        "severity": "high",
+        "title": "OO세무사 - 이상거래 의심",
+        "amount": 4500000,
+        "timestamp": "2026-06-09T13:45:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-001",
+        "department": "재무팀"
+      },
+      {
+        "id": "A002",
+        "severity": "high",
+        "title": "OO반도체 - 결재 순서 역전",
+        "amount": 28000000,
+        "timestamp": "2026-06-09T13:20:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-012",
+        "department": "운영팀"
+      },
+      {
+        "id": "A003",
+        "severity": "high",
+        "title": "OO자재상 - 미등록 거래처",
+        "amount": 1200000,
+        "timestamp": "2026-06-09T12:50:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-024",
+        "department": "재무팀"
+      },
+      {
+        "id": "A004",
+        "severity": "medium",
+        "title": "OO저축은행 - 금액 편차",
+        "amount": 850000,
+        "timestamp": "2026-06-09T11:30:00+09:00",
+        "status": "processing",
+        "ruleHit": "R-LV1-045",
+        "department": "재무팀"
+      },
+      {
+        "id": "A005",
+        "severity": "medium",
+        "title": "OO물류 - 증빙 미제출",
+        "amount": 620000,
+        "timestamp": "2026-06-09T11:00:00+09:00",
+        "status": "processing",
+        "ruleHit": "R-LV1-067",
+        "department": "운영팀"
+      },
+      {
+        "id": "A006",
+        "severity": "medium",
+        "title": "OO용역사 - 결재선 우회",
+        "amount": 15000000,
+        "timestamp": "2026-06-09T10:15:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-078",
+        "department": "R&D팀"
+      },
+      {
+        "id": "A007",
+        "severity": "medium",
+        "title": "OO식품 - 회계계정 불일치",
+        "amount": 3200000,
+        "timestamp": "2026-06-09T09:45:00+09:00",
+        "status": "processing",
+        "ruleHit": "R-LV1-089",
+        "department": "재무팀"
+      },
+      {
+        "id": "A008",
+        "severity": "medium",
+        "title": "OO물류 - 중복 결재",
+        "amount": 920000,
+        "timestamp": "2026-06-08T16:30:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-091",
+        "department": "운영팀"
+      },
+      {
+        "id": "A009",
+        "severity": "medium",
+        "title": "OO건설사 - 지출한도 초과",
+        "amount": 52000000,
+        "timestamp": "2026-06-08T15:00:00+09:00",
+        "status": "processing",
+        "ruleHit": "R-LV1-103",
+        "department": "운영팀"
+      },
+      {
+        "id": "A010",
+        "severity": "low",
+        "title": "OO부동산 - 신용등급 하락",
+        "amount": 5800000,
+        "timestamp": "2026-06-08T14:20:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-115",
+        "department": "리스크팀"
+      },
+      {
+        "id": "A011",
+        "severity": "low",
+        "title": "OO컨설팅 - 참고 조회",
+        "amount": 2100000,
+        "timestamp": "2026-06-08T13:45:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-LV1-124",
+        "department": "재무팀"
+      },
+      {
+        "id": "A012",
+        "severity": "low",
+        "title": "OO호텔 - 결재선 확인",
+        "amount": 2500000,
+        "timestamp": "2026-06-08T12:30:00+09:00",
+        "status": "completed",
+        "ruleHit": "R-LV1-012",
+        "department": "운영팀"
+      },
+      {
+        "id": "A013",
+        "severity": "high",
+        "title": "구매 발주에서 의심 거래가 감지됐어요",
+        "summary": "OO자재상사로 5천만원 한도를 분할해서 3건 보낸 흔적이 있어요. 검토가 필요합니다.",
+        "amount": 48500000,
+        "timestamp": "2026-06-09T11:32:00+09:00",
+        "status": "pending",
+        "ruleHit": "R-PUR-001",
+        "department": "구매팀",
+        "type": "구매·발주"
+      }
+    ]
+  },
+  "myProcessingQueue": {
+    "processing": [
+      {
+        "id": "Q001",
+        "status": "processing",
+        "vendor": "OO세무사",
+        "amount": 4500000,
+        "priority": "high",
+        "dueDate": "2026-06-09T18:00:00+09:00",
+        "assignee": "김대리",
+        "ruleId": "R-LV1-001",
+        "department": "재무팀"
+      },
+      {
+        "id": "Q002",
+        "status": "processing",
+        "vendor": "OO저축은행",
+        "amount": 850000,
+        "priority": "medium",
+        "dueDate": "2026-06-10T10:00:00+09:00",
+        "assignee": "김대리",
+        "ruleId": "R-LV1-045",
+        "department": "재무팀"
+      },
+      {
+        "id": "Q003",
+        "status": "processing",
+        "vendor": "OO물류",
+        "amount": 620000,
+        "priority": "medium",
+        "dueDate": "2026-06-10T14:00:00+09:00",
+        "assignee": "김대리",
+        "ruleId": "R-LV1-067",
+        "department": "운영팀"
+      },
+      {
+        "id": "Q004",
+        "status": "processing",
+        "vendor": "OO식품",
+        "amount": 3200000,
+        "priority": "low",
+        "dueDate": "2026-06-11T09:00:00+09:00",
+        "assignee": "김대리",
+        "ruleId": "R-LV1-089",
+        "department": "재무팀"
+      },
+      {
+        "id": "Q005",
+        "status": "processing",
+        "vendor": "OO건설사",
+        "amount": 52000000,
+        "priority": "high",
+        "dueDate": "2026-06-09T17:00:00+09:00",
+        "assignee": "박매니저",
+        "ruleId": "R-LV1-103",
+        "department": "운영팀"
+      }
+    ],
+    "pending": [
+      {
+        "id": "Q006",
+        "status": "pending",
+        "vendor": "OO반도체",
+        "amount": 28000000,
+        "priority": "high",
+        "dueDate": "2026-06-09T16:30:00+09:00",
+        "assignee": "박매니저",
+        "ruleId": "R-LV1-012",
+        "department": "운영팀"
+      },
+      {
+        "id": "Q007",
+        "status": "pending",
+        "vendor": "OO자재상",
+        "amount": 1200000,
+        "priority": "high",
+        "dueDate": "2026-06-09T17:30:00+09:00",
+        "assignee": "박매니저",
+        "ruleId": "R-LV1-024",
+        "department": "재무팀"
+      },
+      {
+        "id": "Q008",
+        "status": "pending",
+        "vendor": "OO용역사",
+        "amount": 15000000,
+        "priority": "medium",
+        "dueDate": "2026-06-10T11:00:00+09:00",
+        "assignee": "이과장",
+        "ruleId": "R-LV1-078",
+        "department": "R&D팀"
+      },
+      {
+        "id": "Q009",
+        "status": "pending",
+        "vendor": "OO물류",
+        "amount": 920000,
+        "priority": "low",
+        "dueDate": "2026-06-11T10:00:00+09:00",
+        "assignee": "황지원가",
+        "ruleId": "R-LV1-091",
+        "department": "운영팀"
+      },
+      {
+        "id": "Q010",
+        "status": "pending",
+        "vendor": "OO부동산",
+        "amount": 5800000,
+        "priority": "low",
+        "dueDate": "2026-06-11T15:00:00+09:00",
+        "assignee": "이과장",
+        "ruleId": "R-LV1-115",
+        "department": "리스크팀"
+      }
+    ],
+    "rejected": [
+      {
+        "id": "Q011",
+        "status": "rejected",
+        "vendor": "OO에너지",
+        "amount": 15200000,
+        "priority": "high",
+        "rejectionReason": "지출 한도 정책 위반",
+        "rejectedBy": "최팀장",
+        "rejectedDate": "2026-06-07T15:15:00+09:00"
+      }
+    ]
+  },
+  "departmentStats": {
+    "myDepartment": "재무팀",
+    "todayAlerts": 5,
+    "weekAlerts": 18,
+    "monthAlerts": 67,
+    "departments": [
+      {
+        "name": "재무팀",
+        "alertCount": 5,
+        "riskLevel": "high",
+        "trend": "↑"
+      },
+      {
+        "name": "운영팀",
+        "alertCount": 4,
+        "riskLevel": "medium",
+        "trend": "→"
+      },
+      {
+        "name": "R&D팀",
+        "alertCount": 2,
+        "riskLevel": "medium",
+        "trend": "↑"
+      },
+      {
+        "name": "리스크팀",
+        "alertCount": 1,
+        "riskLevel": "low",
+        "trend": "↓"
+      }
+    ]
+  },
+  "responseTime": {
+    "average": "2.3시간",
+    "today": "1.8시간",
+    "week": "2.5시간",
+    "target": "4시간"
+  },
+  "recentResolved": [
+    {
+      "id": "RES-001",
+      "vendor": "OO호텔",
+      "amount": 2500000,
+      "resolvedDate": "2026-06-08T16:45:00+09:00",
+      "resolution": "approved",
+      "processedBy": "김대리"
+    },
+    {
+      "id": "RES-002",
+      "vendor": "OO항공사",
+      "amount": 8900000,
+      "resolvedDate": "2026-06-08T14:30:00+09:00",
+      "resolution": "approved",
+      "processedBy": "김대리"
+    },
+    {
+      "id": "RES-003",
+      "vendor": "OO텔레콤",
+      "amount": 620000,
+      "resolvedDate": "2026-06-08T11:20:00+09:00",
+      "resolution": "approved",
+      "processedBy": "김대리"
+    },
+    {
+      "id": "RES-004",
+      "vendor": "OO에너지",
+      "amount": 15200000,
+      "resolvedDate": "2026-06-07T15:15:00+09:00",
+      "resolution": "rejected",
+      "processedBy": "최팀장"
+    },
+    {
+      "id": "RES-005",
+      "vendor": "OO제조",
+      "amount": 3400000,
+      "resolvedDate": "2026-06-07T10:50:00+09:00",
+      "resolution": "approved",
+      "processedBy": "김대리"
+    }
+  ]
+}

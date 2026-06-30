@@ -1,0 +1,208 @@
+{
+  "pages": [
+    {
+      "name": "00-login",
+      "url": "http://localhost:8765/login.html",
+      "has_nav": false,
+      "title": "로그인 | MicroRisk-X",
+      "text_len": 137,
+      "errors": []
+    },
+    {
+      "name": "01-c-dashboard",
+      "url": "http://localhost:8765/index-c.html",
+      "has_nav": true,
+      "title": "사용자 대시보드 | MicroRisk-X",
+      "text_len": 496,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv1-user",
+      "url": "http://localhost:8765/lv1/user.html",
+      "has_nav": true,
+      "title": "LV1 기업 리스크 · 사용자 | MicroRisk-X",
+      "text_len": 957,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv2-user",
+      "url": "http://localhost:8765/lv2/user.html",
+      "has_nav": true,
+      "title": "LV2 에이전트 리스크 — 사용자뷰 | MicroRisk-X",
+      "text_len": 670,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv3-user",
+      "url": "http://localhost:8765/lv3/user.html",
+      "has_nav": true,
+      "title": "LV3 물리 인공지능 안전 — 사용자뷰 | MicroRisk-X",
+      "text_len": 937,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv4-user",
+      "url": "http://localhost:8765/lv4/user.html",
+      "has_nav": true,
+      "title": "LV4 리스크 트윈 · 사용자뷰 | MicroRisk-X",
+      "text_len": 901,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv5-user",
+      "url": "http://localhost:8765/lv5/user.html",
+      "has_nav": true,
+      "title": "LV5 양자 최적화 · 사용자 · MicroRisk-X",
+      "text_len": 1025,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv6-user",
+      "url": "http://localhost:8765/lv6/user.html",
+      "has_nav": true,
+      "title": "LV6 자기개선 — 사용자뷰 | MicroRisk-X",
+      "text_len": 1264,
+      "errors": []
+    },
+    {
+      "name": "02-c-lv7-user",
+      "url": "http://localhost:8765/lv7/user.html",
+      "has_nav": true,
+      "title": "LV7 AI 내부감사 — 사용자뷰 | MicroRisk-X",
+      "text_len": 1503,
+      "errors": []
+    },
+    {
+      "name": "01-a-dashboard",
+      "url": "http://localhost:8765/index-a.html",
+      "has_nav": true,
+      "title": "관리자 대시보드 | MicroRisk-X",
+      "text_len": 847,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv1-admin",
+      "url": "http://localhost:8765/lv1/admin.html",
+      "has_nav": true,
+      "title": "LV1 기업 리스크 · 관리자 | MicroRisk-X",
+      "text_len": 3727,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv2-admin",
+      "url": "http://localhost:8765/lv2/admin.html",
+      "has_nav": true,
+      "title": "LV2 에이전트 리스크 — 관리자뷰 | MicroRisk-X",
+      "text_len": 1480,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv3-admin",
+      "url": "http://localhost:8765/lv3/admin.html",
+      "has_nav": true,
+      "title": "LV3 물리 인공지능 안전 — 관리자뷰 | MicroRisk-X",
+      "text_len": 1880,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv4-admin",
+      "url": "http://localhost:8765/lv4/admin.html",
+      "has_nav": true,
+      "title": "LV4 리스크 트윈 · 관리자뷰 | MicroRisk-X",
+      "text_len": 1656,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv5-admin",
+      "url": "http://localhost:8765/lv5/admin.html",
+      "has_nav": true,
+      "title": "LV5 양자 최적화 · 관리자 · MicroRisk-X",
+      "text_len": 1184,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv6-admin",
+      "url": "http://localhost:8765/lv6/admin.html",
+      "has_nav": true,
+      "title": "LV6 자기개선 — 관리자뷰 | MicroRisk-X",
+      "text_len": 1451,
+      "errors": []
+    },
+    {
+      "name": "02-a-lv7-admin",
+      "url": "http://localhost:8765/lv7/admin.html",
+      "has_nav": true,
+      "title": "LV7 AI 내부감사 — 관리자뷰 | MicroRisk-X",
+      "text_len": 2527,
+      "errors": []
+    },
+    {
+      "name": "01-itcen-dashboard",
+      "url": "http://localhost:8765/index-itcen.html",
+      "has_nav": true,
+      "title": "SaaS 대시보드 | MicroRisk-X",
+      "text_len": 1190,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv1-itcen",
+      "url": "http://localhost:8765/lv1/itcen.html",
+      "has_nav": true,
+      "title": "LV1 기업 리스크 · SaaS 운영 | MicroRisk-X",
+      "text_len": 1434,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv2-itcen",
+      "url": "http://localhost:8765/lv2/itcen.html",
+      "has_nav": true,
+      "title": "LV2 AI 에이전트 플랫폼 — 아이티센코어 | MicroRisk-X",
+      "text_len": 1707,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv3-itcen",
+      "url": "http://localhost:8765/lv3/itcen.html",
+      "has_nav": true,
+      "title": "LV3 물리 인공지능 안전 — 아이티센뷰 | MicroRisk-X",
+      "text_len": 2113,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv4-itcen",
+      "url": "http://localhost:8765/lv4/itcen.html",
+      "has_nav": true,
+      "title": "LV4 리스크 트윈 · ITCen 관리자뷰 | MicroRisk-X",
+      "text_len": 1122,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv5-itcen",
+      "url": "http://localhost:8765/lv5/itcen.html",
+      "has_nav": true,
+      "title": "LV5 양자 최적화 · IT센터 · MicroRisk-X",
+      "text_len": 929,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv6-itcen",
+      "url": "http://localhost:8765/lv6/itcen.html",
+      "has_nav": true,
+      "title": "LV6 자기개선 — 아이티센코어 SaaS | MicroRisk-X",
+      "text_len": 1473,
+      "errors": []
+    },
+    {
+      "name": "02-itcen-lv7-itcen",
+      "url": "http://localhost:8765/lv7/itcen.html",
+      "has_nav": true,
+      "title": "LV7 AI 내부감사 — 아이티센코어 | MicroRisk-X",
+      "text_len": 1647,
+      "errors": []
+    }
+  ],
+  "errors_total": 0,
+  "broken": [
+    "00-login"
+  ]
+}

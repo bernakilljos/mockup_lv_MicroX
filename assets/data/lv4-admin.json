@@ -1,0 +1,181 @@
+{
+  "metadata": {
+    "lv": 4,
+    "persona": "admin",
+    "title": "위험 시뮬레이션 — 관리자뷰",
+    "description": "Twin 동기화·구독 관리·정책 설정",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "globalKpi": [
+    {
+      "id": "kpi-001",
+      "label": "전체 Twin",
+      "value": 12,
+      "unit": "개",
+      "trend": "+1",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-002",
+      "label": "동기화 상태",
+      "value": "11 최신 / 1 구",
+      "unit": "건",
+      "trend": "-1",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-003",
+      "label": "월별 시뮬 실행",
+      "value": 847,
+      "unit": "건",
+      "trend": "+15%",
+      "color": "#8bc7ff"
+    },
+    {
+      "id": "kpi-004",
+      "label": "Premium 구독자",
+      "value": 3,
+      "unit": "고객",
+      "trend": "+1",
+      "color": "#c79bff"
+    },
+    {
+      "id": "kpi-005",
+      "label": "평균 고객 정착",
+      "value": "8.2/10",
+      "unit": "강도",
+      "trend": "+0.3",
+      "color": "#ff8aa3"
+    }
+  ],
+  "twinMatrix": [
+    {
+      "id": "TWIN-001",
+      "name": "재무팀 거래 Twin",
+      "type": "financial",
+      "description": "거래액·결재·부정 패턴 복제",
+      "lastSync": "2026-06-09T14:20:00+09:00",
+      "parameterCount": 42,
+      "accuracy": 96.8,
+      "syncStatus": "success",
+      "status": "active",
+      "customerCount": 2,
+      "monthlyRuns": 240
+    },
+    {
+      "id": "TWIN-002",
+      "name": "운영팀 현장 Twin",
+      "type": "operational",
+      "description": "현장 프로세스·자원 배치 복제",
+      "lastSync": "2026-06-09T13:50:00+09:00",
+      "parameterCount": 78,
+      "accuracy": 94.2,
+      "syncStatus": "success",
+      "status": "active",
+      "customerCount": 1,
+      "monthlyRuns": 156
+    },
+    {
+      "id": "TWIN-003",
+      "name": "리스크팀 통제 Twin",
+      "type": "risk_control",
+      "description": "통제 정책·규칙·감시 복제",
+      "lastSync": "2026-06-08T16:30:00+09:00",
+      "parameterCount": 56,
+      "accuracy": 95.5,
+      "syncStatus": "pending",
+      "status": "stale",
+      "staleSince": "18시간",
+      "customerCount": 0,
+      "monthlyRuns": 0
+    },
+    {
+      "id": "TWIN-004",
+      "name": "R&D팀 자동화 Twin",
+      "type": "automation",
+      "description": "에이전트 행동·Tool 호출 복제",
+      "lastSync": "2026-06-09T14:15:00+09:00",
+      "parameterCount": 34,
+      "accuracy": 97.2,
+      "syncStatus": "success",
+      "status": "active",
+      "customerCount": 1,
+      "monthlyRuns": 210
+    },
+    {
+      "id": "TWIN-005",
+      "name": "공급망 물류 Twin",
+      "type": "supply_chain",
+      "description": "공급업체 네트워크·배송 경로 복제",
+      "lastSync": "2026-06-09T12:45:00+09:00",
+      "parameterCount": 67,
+      "accuracy": 93.8,
+      "syncStatus": "success",
+      "status": "active",
+      "customerCount": 1,
+      "monthlyRuns": 125
+    },
+    {
+      "id": "TWIN-006",
+      "name": "인사·채용 Twin",
+      "type": "hr",
+      "description": "인력 배치·급여·이직 패턴 복제",
+      "lastSync": "2026-06-08T10:20:00+09:00",
+      "parameterCount": 38,
+      "accuracy": 91.5,
+      "syncStatus": "pending",
+      "status": "inactive",
+      "customerCount": 0,
+      "monthlyRuns": 0
+    }
+  ],
+  "premiumSubscriptions": [
+    {
+      "id": "SUB-001",
+      "customerName": "OO은행",
+      "planType": "Enterprise",
+      "twinCount": 4,
+      "monthlySimulations": 320,
+      "subscriptionFee": "250만원",
+      "startDate": "2026-01-01",
+      "renewalDate": "2026-07-01",
+      "lockInScore": 8.5,
+      "usage": "95%",
+      "supportLevel": "24/7 Premium"
+    },
+    {
+      "id": "SUB-002",
+      "customerName": "OO반도체",
+      "planType": "Professional",
+      "twinCount": 2,
+      "monthlySimulations": 180,
+      "subscriptionFee": "120만원",
+      "startDate": "2026-02-15",
+      "renewalDate": "2026-06-15",
+      "lockInScore": 7.8,
+      "usage": "78%",
+      "supportLevel": "Business Hours"
+    },
+    {
+      "id": "SUB-003",
+      "customerName": "OO보험",
+      "planType": "Enterprise",
+      "twinCount": 3,
+      "monthlySimulations": 347,
+      "subscriptionFee": "180만원",
+      "startDate": "2026-01-20",
+      "renewalDate": "2026-06-28",
+      "lockInScore": 8.9,
+      "usage": "98%",
+      "supportLevel": "24/7 Premium"
+    }
+  ],
+  "synchronizationPolicy": {
+    "frequency": "매 6시간",
+    "lastGlobalSync": "2026-06-09T12:00:00+09:00",
+    "nextScheduledSync": "2026-06-09T18:00:00+09:00",
+    "failureCount": 0,
+    "successRate": "100%",
+    "averageSyncTime": "45분"
+  }
+}

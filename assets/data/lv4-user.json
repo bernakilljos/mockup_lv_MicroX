@@ -1,0 +1,167 @@
+{
+  "metadata": {
+    "lv": 4,
+    "persona": "user",
+    "title": "위험 시뮬레이션 — 사용자뷰",
+    "description": "내 시나리오 결과 확인·다운로드·보고",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "myKpi": {
+    "totalScenarios": 6,
+    "completed": 5,
+    "inProgress": 1,
+    "avgRiskDelta": "+5.6%",
+    "criticalScenarios": 1
+  },
+  "scenarioSummary": {
+    "total": 6,
+    "completed": 5,
+    "inProgress": 1,
+    "lastRunDate": "2026-06-09T14:00:00+09:00"
+  },
+  "myScenarios": [
+    {
+      "id": "SC-001",
+      "name": "거래액 20% 증가 시나리오",
+      "description": "월별 거래액이 20% 증가할 경우의 위험도 분석",
+      "parameter": "거래액 +20%",
+      "createdDate": "2026-06-08T10:30:00+09:00",
+      "executedDate": "2026-06-09T09:15:00+09:00",
+      "status": "completed",
+      "runtime": "45분 23초",
+      "baselineRisk": 45.2,
+      "simulatedRisk": 49.1,
+      "riskDelta": "+8.5%",
+      "severity": "high",
+      "result": "위험도 상승",
+      "estimatedAnomalies": 26
+    },
+    {
+      "id": "SC-002",
+      "name": "신규 거래처 3개 추가",
+      "description": "미검증 신규 거래처 추가에 따른 위험 영향",
+      "parameter": "신규 벤더 +3",
+      "createdDate": "2026-06-07T14:20:00+09:00",
+      "executedDate": "2026-06-08T11:45:00+09:00",
+      "status": "completed",
+      "runtime": "32분 15초",
+      "baselineRisk": 45.2,
+      "simulatedRisk": 46.6,
+      "riskDelta": "+3.2%",
+      "severity": "medium",
+      "result": "제어 미흡 위험",
+      "estimatedAnomalies": 12
+    },
+    {
+      "id": "SC-003",
+      "name": "승인권자 1명 부재",
+      "description": "주요 승인권자 부재 시 결재 프로세스 영향도",
+      "parameter": "승인자 감소 -1",
+      "createdDate": "2026-06-06T16:10:00+09:00",
+      "executedDate": "2026-06-07T08:30:00+09:00",
+      "status": "completed",
+      "runtime": "28분 45초",
+      "baselineRisk": 45.2,
+      "simulatedRisk": 50.8,
+      "riskDelta": "+12.3%",
+      "severity": "critical",
+      "result": "결재 지연 및 부정 증가",
+      "estimatedAnomalies": 31
+    },
+    {
+      "id": "SC-004",
+      "name": "야간 근무 확대 시뮬레이션",
+      "description": "야간 작업 시간 40% 증가 시의 위험 지표",
+      "parameter": "야간 작업 +40%",
+      "createdDate": "2026-06-05T13:00:00+09:00",
+      "executedDate": "2026-06-09T14:00:00+09:00",
+      "status": "inProgress",
+      "runtime": "현재 진행 중",
+      "progress": "67%",
+      "estimatedCompletion": "2026-06-09T15:45:00+09:00",
+      "riskDelta": "계산중",
+      "severity": "pending",
+      "result": "대기중",
+      "estimatedAnomalies": "예상 중"
+    },
+    {
+      "id": "SC-005",
+      "name": "환율 변동 ±10%",
+      "description": "해외 거래의 환율 변동성 영향 분석",
+      "parameter": "환율 변화 ±10%",
+      "createdDate": "2026-06-06T14:50:00+09:00",
+      "executedDate": "2026-06-06T16:20:00+09:00",
+      "status": "completed",
+      "runtime": "18분 30초",
+      "baselineRisk": 45.2,
+      "simulatedRisk": 46.2,
+      "riskDelta": "+2.1%",
+      "severity": "low",
+      "result": "위험도 소폭 상승",
+      "estimatedAnomalies": 5
+    },
+    {
+      "id": "SC-006",
+      "name": "분기말 결산 시뮬레이션",
+      "description": "분기 폐쇄 프로세스의 통제 효과 측정",
+      "parameter": "분기말 폐쇄",
+      "createdDate": "2026-06-05T10:15:00+09:00",
+      "executedDate": "2026-06-05T14:30:00+09:00",
+      "status": "completed",
+      "runtime": "22분 15초",
+      "baselineRisk": 45.2,
+      "simulatedRisk": 46.0,
+      "riskDelta": "+1.8%",
+      "severity": "low",
+      "result": "통제 효과 확인",
+      "estimatedAnomalies": 4
+    }
+  ],
+  "recentResult": {
+    "scenarioId": "SC-001",
+    "scenarioName": "거래액 20% 증가 시나리오",
+    "executedDate": "2026-06-09T09:15:00+09:00",
+    "baselineRisk": 45.2,
+    "simulatedRisk": 49.1,
+    "riskDelta": 3.9,
+    "riskDeltaPercent": "+8.5%",
+    "anomalyIncrease": "+8.5%",
+    "findings": [
+      {
+        "finding": "부정거래 의심 26건 증가",
+        "category": "fraud"
+      },
+      {
+        "finding": "결재 지연 12시간 평균",
+        "category": "process"
+      },
+      {
+        "finding": "증빙 미제출 3건 증가",
+        "category": "documentation"
+      },
+      {
+        "finding": "신규 거래처 미등록 6건",
+        "category": "vendor_control"
+      }
+    ],
+    "recommendation": "거래액 증가 시 결재 인력 증원 및 신규 거래처 사전 검증 강화 필요"
+  },
+  "downloadHistory": [
+    {
+      "id": "DL-001",
+      "scenarioId": "SC-001",
+      "format": "xlsx",
+      "downloadDate": "2026-06-09T10:20:00+09:00",
+      "downloadedBy": "김대리",
+      "fileName": "SC-001_거래액증가_결과.xlsx"
+    },
+    {
+      "id": "DL-002",
+      "scenarioId": "SC-003",
+      "format": "pdf",
+      "downloadDate": "2026-06-08T15:45:00+09:00",
+      "downloadedBy": "박매니저",
+      "fileName": "SC-003_승인권자부재_보고서.pdf"
+    }
+  ]
+}

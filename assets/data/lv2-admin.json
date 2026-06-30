@@ -1,0 +1,302 @@
+{
+  "metadata": {
+    "lv": 2,
+    "persona": "admin",
+    "title": "에이전트·자동화 리스크 — 관리자뷰",
+    "description": "Agent 정책·권한·Tool-call 흐름을 관리",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "globalKpi": [
+    {
+      "id": "kpi-001",
+      "label": "전체 Agent",
+      "value": 24,
+      "unit": "개",
+      "trend": "+2",
+      "color": "#c79bff"
+    },
+    {
+      "id": "kpi-002",
+      "label": "Tool Call 총량",
+      "value": "94,000",
+      "unit": "건/일",
+      "trend": "+8.3%",
+      "color": "#8bc7ff"
+    },
+    {
+      "id": "kpi-003",
+      "label": "에러 건수",
+      "value": 12,
+      "unit": "건/일",
+      "trend": "-1",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-004",
+      "label": "차단됨",
+      "value": 3,
+      "unit": "건/일",
+      "trend": "0",
+      "color": "#ff4757"
+    },
+    {
+      "id": "kpi-005",
+      "label": "일일 비용",
+      "value": "210만원",
+      "unit": "평균",
+      "trend": "+5.2%",
+      "color": "#ffb877"
+    }
+  ],
+  "agentRegistry": [
+    {
+      "id": "BOT-2026-0101",
+      "name": "거래분석 Agent",
+      "type": "fraud_detection",
+      "description": "이상거래 패턴 분석",
+      "mcpStatus": "active",
+      "toolCallCount": 12400,
+      "toolCallTrend": "+5%",
+      "errorCount": 2,
+      "errorRate": "0.016%",
+      "department": "재무팀",
+      "status": "active",
+      "uptime": "99.8%",
+      "permissions": 3,
+      "lastActivity": "2026-06-09T14:20:00+09:00"
+    },
+    {
+      "id": "BOT-2026-0102",
+      "name": "규칙검증 Agent",
+      "type": "rule_check",
+      "description": "탐지 규칙 검증",
+      "mcpStatus": "active",
+      "toolCallCount": 8900,
+      "toolCallTrend": "+3%",
+      "errorCount": 1,
+      "errorRate": "0.011%",
+      "department": "재무팀",
+      "status": "active",
+      "uptime": "99.5%",
+      "permissions": 2,
+      "lastActivity": "2026-06-09T14:18:00+09:00"
+    },
+    {
+      "id": "BOT-2026-0201",
+      "name": "로봇제어 Agent",
+      "type": "robot_control",
+      "description": "협동로봇 제어",
+      "mcpStatus": "active",
+      "toolCallCount": 15600,
+      "toolCallTrend": "+12%",
+      "errorCount": 3,
+      "errorRate": "0.019%",
+      "department": "운영팀",
+      "status": "active",
+      "uptime": "98.3%",
+      "permissions": 5,
+      "lastActivity": "2026-06-09T14:15:00+09:00",
+      "restrictions": "critical_commands"
+    },
+    {
+      "id": "BOT-2026-0202",
+      "name": "현장감시 Agent",
+      "type": "site_monitoring",
+      "description": "현장 위험도 모니터링",
+      "mcpStatus": "active",
+      "toolCallCount": 11200,
+      "toolCallTrend": "+7%",
+      "errorCount": 2,
+      "errorRate": "0.018%",
+      "department": "운영팀",
+      "status": "active",
+      "uptime": "99.1%",
+      "permissions": 3,
+      "lastActivity": "2026-06-09T14:12:00+09:00"
+    }
+  ],
+  "toolPermissionMatrix": [
+    {
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "transaction_analyzer",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 50000,
+      "dailyUsage": 12400
+    },
+    {
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "anomaly_detector",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 30000,
+      "dailyUsage": 8900
+    },
+    {
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "data_exporter",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 10000,
+      "dailyUsage": 2100
+    },
+    {
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_validator",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 20000,
+      "dailyUsage": 5600
+    },
+    {
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_tester",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 15000,
+      "dailyUsage": 3300
+    },
+    {
+      "agent": "BOT-2026-0201",
+      "agentName": "로봇제어 Agent",
+      "tool": "robot_controller",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 50000,
+      "dailyUsage": 15600
+    },
+    {
+      "agent": "BOT-2026-0201",
+      "agentName": "로봇제어 Agent",
+      "tool": "motor_command",
+      "permission": "restricted",
+      "approval": true,
+      "restrictions": "치명적 명령은 수동 승인 필수",
+      "dailyLimit": 5000,
+      "dailyUsage": 125
+    },
+    {
+      "agent": "BOT-2026-0202",
+      "agentName": "현장감시 Agent",
+      "tool": "camera_feed_reader",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 100000,
+      "dailyUsage": 11200
+    },
+    {
+      "agent": "BOT-2026-0202",
+      "agentName": "현장감시 Agent",
+      "tool": "alert_generator",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 5000,
+      "dailyUsage": 320
+    }
+  ],
+  "policies": [
+    {
+      "id": "POLICY-001",
+      "name": "일일 Tool Call 한도",
+      "target": "all_agents",
+      "condition": "Tool Call 수",
+      "threshold": 100000,
+      "action": "rate_limit",
+      "currentUsage": 48100,
+      "status": "active",
+      "createdDate": "2026-02-01"
+    },
+    {
+      "id": "POLICY-002",
+      "name": "치명적 명령 승인",
+      "target": "BOT-2026-0201",
+      "condition": "motor_command with power > 500W",
+      "threshold": 1,
+      "action": "require_approval",
+      "status": "active",
+      "createdDate": "2026-03-01"
+    },
+    {
+      "id": "POLICY-003",
+      "name": "개인정보 접근 제어",
+      "target": "all_agents",
+      "condition": "PII 필드 접근",
+      "threshold": 0,
+      "action": "deny",
+      "status": "active",
+      "createdDate": "2026-01-15"
+    },
+    {
+      "id": "POLICY-004",
+      "name": "에러율 임계값",
+      "target": "all_agents",
+      "condition": "일일 에러율",
+      "threshold": "0.1%",
+      "action": "alert",
+      "currentRate": "0.018%",
+      "status": "active",
+      "createdDate": "2026-04-01"
+    }
+  ],
+  "toolCallTelemetry": [
+    {
+      "id": "TEL-001",
+      "timestamp": "2026-06-09T14:20:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "transaction_analyzer",
+      "input": "{\"tx_id\": \"TXN-001\"}",
+      "result": "success",
+      "duration": 145,
+      "outputSize": "450KB"
+    },
+    {
+      "id": "TEL-002",
+      "timestamp": "2026-06-09T14:18:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_validator",
+      "input": "{\"rule_id\": \"R-LV1-001\"}",
+      "result": "success",
+      "duration": 89,
+      "rulesChecked": 12
+    }
+  ],
+  "killSwitchHistory": [
+    {
+      "id": "KILL-001",
+      "timestamp": "2026-06-08T15:30:00+09:00",
+      "agent": "BOT-2026-0201",
+      "agentName": "로봇제어 Agent",
+      "reason": "motor_command 무한 루프 감지",
+      "duration": "2시간 30분",
+      "status": "resolved",
+      "resolution": "코드 패치 적용"
+    },
+    {
+      "id": "KILL-002",
+      "timestamp": "2026-06-07T11:15:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "reason": "API 호출 rate limit 초과",
+      "duration": "15분",
+      "status": "resolved",
+      "resolution": "Rate limiter 조정"
+    },
+    {
+      "id": "KILL-003",
+      "timestamp": "2026-06-06T09:45:00+09:00",
+      "agent": "BOT-2026-0202",
+      "agentName": "현장감시 Agent",
+      "reason": "카메라 피드 타임아웃",
+      "duration": "1시간",
+      "status": "resolved",
+      "resolution": "네트워크 복구"
+    }
+  ]
+}

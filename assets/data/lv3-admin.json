@@ -1,0 +1,646 @@
+{
+  "metadata": {
+    "lv": 3,
+    "persona": "admin",
+    "title": "물리 AI·현장 리스크 — 관리자뷰",
+    "description": "전체 현장 안전·VLA·SDK 관리",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "globalKpi": [
+    {
+      "id": "kpi-001",
+      "label": "전체 현장",
+      "value": 12,
+      "unit": "개",
+      "trend": "0",
+      "color": "#7df0c8"
+    },
+    {
+      "id": "kpi-002",
+      "label": "PPE 평균 준수율",
+      "value": "95.2%",
+      "unit": "전사",
+      "trend": "+1.2%p",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-003",
+      "label": "위험구역 진입",
+      "value": 23,
+      "unit": "건/월",
+      "trend": "-5",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-004",
+      "label": "Near Miss",
+      "value": 156,
+      "unit": "건/월",
+      "trend": "+12",
+      "color": "#ff8aa3"
+    },
+    {
+      "id": "kpi-005",
+      "label": "Blackbox 저장량",
+      "value": "2.3TB",
+      "unit": "총량",
+      "trend": "+0.2TB",
+      "color": "#8bc7ff"
+    }
+  ],
+  "siteMatrix": [
+    {
+      "id": "SITE-001",
+      "name": "인천 물류센터",
+      "location": "인천광역시 남동구",
+      "ppeRate": 98.0,
+      "ppeCount": 234,
+      "dangerousZoneCount": 1,
+      "nearMissMonth": 5,
+      "nearMissToday": 1,
+      "robotCount": 3,
+      "blackboxGB": 850,
+      "incidentsMonth": 2,
+      "status": "active",
+      "healthScore": 95,
+      "lastUpdate": "2026-06-09T14:15:00+09:00"
+    },
+    {
+      "id": "SITE-002",
+      "name": "서울 배송센터",
+      "location": "서울특별시 강남구",
+      "ppeRate": 94.5,
+      "ppeCount": 156,
+      "dangerousZoneCount": 2,
+      "nearMissMonth": 12,
+      "nearMissToday": 0,
+      "robotCount": 2,
+      "blackboxGB": 620,
+      "incidentsMonth": 4,
+      "status": "active",
+      "healthScore": 87,
+      "lastUpdate": "2026-06-09T14:10:00+09:00"
+    },
+    {
+      "id": "SITE-003",
+      "name": "부산 항만센터",
+      "location": "부산광역시 영도구",
+      "ppeRate": 96.2,
+      "ppeCount": 289,
+      "dangerousZoneCount": 3,
+      "nearMissMonth": 18,
+      "nearMissToday": 0,
+      "robotCount": 5,
+      "blackboxGB": 1200,
+      "incidentsMonth": 6,
+      "status": "active",
+      "healthScore": 89,
+      "lastUpdate": "2026-06-09T13:50:00+09:00"
+    },
+    {
+      "id": "SITE-004",
+      "name": "대구 제조공장",
+      "location": "대구광역시 달서구",
+      "ppeRate": 92.8,
+      "ppeCount": 312,
+      "dangerousZoneCount": 4,
+      "nearMissMonth": 22,
+      "nearMissToday": 1,
+      "robotCount": 4,
+      "blackboxGB": 780,
+      "incidentsMonth": 8,
+      "status": "warning",
+      "healthScore": 72,
+      "lastUpdate": "2026-06-09T13:30:00+09:00"
+    },
+    {
+      "id": "SITE-005",
+      "name": "대전 물류센터",
+      "location": "대전광역시 유성구",
+      "ppeRate": 97.1,
+      "ppeCount": 118,
+      "dangerousZoneCount": 1,
+      "nearMissMonth": 3,
+      "nearMissToday": 0,
+      "robotCount": 2,
+      "blackboxGB": 450,
+      "incidentsMonth": 1,
+      "status": "active",
+      "healthScore": 96,
+      "lastUpdate": "2026-06-09T14:05:00+09:00"
+    },
+    {
+      "id": "SITE-006",
+      "name": "광주 조립공장",
+      "location": "광주광역시 남구",
+      "ppeRate": 93.5,
+      "ppeCount": 178,
+      "dangerousZoneCount": 2,
+      "nearMissMonth": 8,
+      "nearMissToday": 0,
+      "robotCount": 3,
+      "blackboxGB": 520,
+      "incidentsMonth": 3,
+      "status": "active",
+      "healthScore": 83,
+      "lastUpdate": "2026-06-09T13:45:00+09:00"
+    },
+    {
+      "id": "SITE-007",
+      "name": "울산 조선소",
+      "location": "울산광역시 남구",
+      "ppeRate": 89.2,
+      "ppeCount": 425,
+      "dangerousZoneCount": 5,
+      "nearMissMonth": 31,
+      "nearMissToday": 2,
+      "robotCount": 6,
+      "blackboxGB": 1550,
+      "incidentsMonth": 12,
+      "status": "critical",
+      "healthScore": 58,
+      "lastUpdate": "2026-06-09T13:20:00+09:00"
+    },
+    {
+      "id": "SITE-008",
+      "name": "경기 반도체공장",
+      "location": "경기도 화성시",
+      "ppeRate": 99.1,
+      "ppeCount": 267,
+      "dangerousZoneCount": 1,
+      "nearMissMonth": 2,
+      "nearMissToday": 0,
+      "robotCount": 8,
+      "blackboxGB": 1100,
+      "incidentsMonth": 0,
+      "status": "active",
+      "healthScore": 98,
+      "lastUpdate": "2026-06-09T14:12:00+09:00"
+    },
+    {
+      "id": "SITE-009",
+      "name": "강원 광산",
+      "location": "강원도 정선군",
+      "ppeRate": 91.3,
+      "ppeCount": 198,
+      "dangerousZoneCount": 6,
+      "nearMissMonth": 25,
+      "nearMissToday": 0,
+      "robotCount": 1,
+      "blackboxGB": 680,
+      "incidentsMonth": 7,
+      "status": "warning",
+      "healthScore": 68,
+      "lastUpdate": "2026-06-09T12:50:00+09:00"
+    },
+    {
+      "id": "SITE-010",
+      "name": "전북 화학공장",
+      "location": "전북 전주시",
+      "ppeRate": 88.5,
+      "ppeCount": 234,
+      "dangerousZoneCount": 4,
+      "nearMissMonth": 19,
+      "nearMissToday": 1,
+      "robotCount": 2,
+      "blackboxGB": 420,
+      "incidentsMonth": 5,
+      "status": "critical",
+      "healthScore": 62,
+      "lastUpdate": "2026-06-09T12:30:00+09:00"
+    },
+    {
+      "id": "SITE-011",
+      "name": "전남 항구",
+      "location": "전남 여수시",
+      "ppeRate": 94.7,
+      "ppeCount": 145,
+      "dangerousZoneCount": 2,
+      "nearMissMonth": 11,
+      "nearMissToday": 0,
+      "robotCount": 2,
+      "blackboxGB": 560,
+      "incidentsMonth": 2,
+      "status": "active",
+      "healthScore": 85,
+      "lastUpdate": "2026-06-09T13:15:00+09:00"
+    },
+    {
+      "id": "SITE-012",
+      "name": "제주 물류센터",
+      "location": "제주특별자치도",
+      "ppeRate": 96.8,
+      "ppeCount": 89,
+      "dangerousZoneCount": 1,
+      "nearMissMonth": 4,
+      "nearMissToday": 0,
+      "robotCount": 1,
+      "blackboxGB": 380,
+      "incidentsMonth": 1,
+      "status": "active",
+      "healthScore": 92,
+      "lastUpdate": "2026-06-09T14:00:00+09:00"
+    }
+  ],
+  "vlaChannels": [
+    {
+      "id": "VLA-001",
+      "model": "Vision Transformer v3.2",
+      "version": "3.2.1",
+      "accuracy": "96.8%",
+      "accuracy_trend": "+0.5%",
+      "deploymentStatus": "active",
+      "sitesDeployed": 8,
+      "activeSessions": 24,
+      "daily_calls": 12400,
+      "daily_cost": "28만원"
+    },
+    {
+      "id": "VLA-002",
+      "model": "YOLO-Safety-v2",
+      "version": "2.1.0",
+      "accuracy": "94.2%",
+      "accuracy_trend": "+0.2%",
+      "deploymentStatus": "active",
+      "sitesDeployed": 3,
+      "activeSessions": 8,
+      "daily_calls": 5600,
+      "daily_cost": "14만원"
+    },
+    {
+      "id": "VLA-003",
+      "model": "Custom-PPE-Detector",
+      "version": "1.5.2",
+      "accuracy": "98.5%",
+      "accuracy_trend": "+1.2%",
+      "deploymentStatus": "planning",
+      "sitesDeployed": 1,
+      "activeSessions": 0,
+      "daily_calls": 0,
+      "daily_cost": "0"
+    }
+  ],
+  "blackboxManagement": {
+    "totalStorage": "2.3TB",
+    "usagePercent": 67.5,
+    "retentionPolicy": "90일",
+    "totalRecordings": "2.3M개",
+    "avgRecordingSize": "1.2MB",
+    "storageGrowthRate": "+8.3%/월"
+  },
+  "esgReport": {
+    "kpi": [
+      {
+        "id": "esg-kpi-001",
+        "label": "보호구(PPE) 준수율",
+        "current": "98.4%",
+        "quarter": "Q2 2026",
+        "trend": "+1.2%p",
+        "status": "active"
+      },
+      {
+        "id": "esg-kpi-002",
+        "label": "아차사고(Near Miss)",
+        "current": 156,
+        "unit": "건/월",
+        "quarter": "Q2 2026",
+        "trend": "-8% YoY",
+        "status": "active"
+      },
+      {
+        "id": "esg-kpi-003",
+        "label": "중대재해 0건 유지일",
+        "current": 487,
+        "unit": "일",
+        "quarter": "Q2 2026",
+        "trend": "+30",
+        "status": "active"
+      },
+      {
+        "id": "esg-kpi-004",
+        "label": "위험구역 개선 건수",
+        "current": 42,
+        "unit": "건",
+        "quarter": "Q2 2026",
+        "trend": "+12",
+        "status": "active"
+      },
+      {
+        "id": "esg-kpi-005",
+        "label": "분기별 리포트 발행",
+        "current": 6,
+        "unit": "건",
+        "quarter": "2026",
+        "trend": "정상",
+        "status": "active"
+      },
+      {
+        "id": "esg-kpi-006",
+        "label": "리포트 구독자 수",
+        "current": 14,
+        "unit": "기관",
+        "quarter": "Q2 2026",
+        "trend": "+3",
+        "status": "active"
+      }
+    ],
+    "quarterTrend": {
+      "labels": ["2025 Q3", "2025 Q4", "2026 Q1", "2026 Q2"],
+      "ppe": [95.2, 96.8, 97.5, 98.4],
+      "nearMiss": [212, 184, 168, 156],
+      "criticalDays": [398, 428, 459, 487]
+    },
+    "subscribers": [
+      {
+        "id": "SUB-001",
+        "organization": "OO보험 안전팀",
+        "type": "보험사",
+        "plan": "분기 리포트",
+        "since": "2025-09-15",
+        "status": "active"
+      },
+      {
+        "id": "SUB-002",
+        "organization": "OO반도체 이사회",
+        "type": "이사회",
+        "plan": "월간 + 긴급",
+        "since": "2025-11-20",
+        "status": "active"
+      },
+      {
+        "id": "SUB-003",
+        "organization": "산업안전보건공단 점검팀",
+        "type": "당국",
+        "plan": "분기 리포트",
+        "since": "2026-01-10",
+        "status": "active"
+      },
+      {
+        "id": "SUB-004",
+        "organization": "OO건설 본사 EHS",
+        "type": "안전조직",
+        "plan": "월간",
+        "since": "2026-02-05",
+        "status": "active"
+      },
+      {
+        "id": "SUB-005",
+        "organization": "OO물류 그룹 ESG위원회",
+        "type": "ESG위원회",
+        "plan": "분기",
+        "since": "2026-03-12",
+        "status": "active"
+      },
+      {
+        "id": "SUB-006",
+        "organization": "XX제조 리스크팀",
+        "type": "제조사",
+        "plan": "월간",
+        "since": "2026-03-20",
+        "status": "active"
+      },
+      {
+        "id": "SUB-007",
+        "organization": "YY그룹 CSR",
+        "type": "기업",
+        "plan": "분기",
+        "since": "2026-04-01",
+        "status": "active"
+      },
+      {
+        "id": "SUB-008",
+        "organization": "ZZ보험 위험평가팀",
+        "type": "보험사",
+        "plan": "월간",
+        "since": "2026-04-10",
+        "status": "active"
+      },
+      {
+        "id": "SUB-009",
+        "organization": "산업안전보건연구원",
+        "type": "연구기관",
+        "plan": "분기",
+        "since": "2026-04-25",
+        "status": "active"
+      },
+      {
+        "id": "SUB-010",
+        "organization": "AA자산관리 ESG팀",
+        "type": "제조사",
+        "plan": "월간",
+        "since": "2026-05-05",
+        "status": "active"
+      },
+      {
+        "id": "SUB-011",
+        "organization": "BB로지스틱스 본부",
+        "type": "기업",
+        "plan": "분기",
+        "since": "2026-05-15",
+        "status": "active"
+      },
+      {
+        "id": "SUB-012",
+        "organization": "CC증권 사회책임팀",
+        "type": "제조사",
+        "plan": "분기",
+        "since": "2026-05-20",
+        "status": "active"
+      },
+      {
+        "id": "SUB-013",
+        "organization": "DD건설 안전팀",
+        "type": "안전조직",
+        "plan": "월간",
+        "since": "2026-05-25",
+        "status": "active"
+      },
+      {
+        "id": "SUB-014",
+        "organization": "EE제조 경영진",
+        "type": "경영진",
+        "plan": "분기 + 긴급",
+        "since": "2026-06-01",
+        "status": "active"
+      }
+    ],
+    "reportHistory": [
+      {
+        "id": "ESG-2026-Q2-001",
+        "type": "ESG 정량지표 공시",
+        "title": "2026년 Q2 ESG 안전 공시자료",
+        "issued": "2026-06-01",
+        "scope": "Q2 2026",
+        "downloads": 18,
+        "hash": "a4f7b2e9c1d5",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 12
+      },
+      {
+        "id": "ESG-2026-Q1-001",
+        "type": "중대재해 대응 증빙",
+        "title": "2026년 Q1 중대재해처벌법 준수 증빙",
+        "issued": "2026-03-15",
+        "scope": "Q1 2026",
+        "downloads": 24,
+        "hash": "b5g8c3f2d1e9",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 8
+      },
+      {
+        "id": "ESG-2025-Q4-001",
+        "type": "이사회 보고서",
+        "title": "2025년 연간 안전경영 성과 보고",
+        "issued": "2025-12-20",
+        "scope": "2025 연간",
+        "downloads": 32,
+        "hash": "c6h9d4g3e2f0",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 15
+      },
+      {
+        "id": "ESG-2025-Q3-001",
+        "type": "규제 당국 제출",
+        "title": "2025년 Q3 산업안전보건법 준수 자료",
+        "issued": "2025-09-30",
+        "scope": "Q3 2025",
+        "downloads": 16,
+        "hash": "d7i0e5h4f3g1",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 6
+      },
+      {
+        "id": "ESG-2025-Q2-001",
+        "type": "ESG 정량지표 공시",
+        "title": "2025년 Q2 ESG 안전 공시자료",
+        "issued": "2025-06-15",
+        "scope": "Q2 2025",
+        "downloads": 22,
+        "hash": "e8j1f6i5g4h2",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 10
+      },
+      {
+        "id": "ESG-2025-Q1-001",
+        "type": "이사회 보고서",
+        "title": "2025년 Q1 안전경영 현황 보고",
+        "issued": "2025-03-20",
+        "scope": "Q1 2025",
+        "downloads": 19,
+        "hash": "f9k2g7j6h5i3",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 11
+      },
+      {
+        "id": "ESG-2024-Q4-001",
+        "type": "규제 당국 제출",
+        "title": "2024년 안전보건 종합 실적 자료",
+        "issued": "2024-12-10",
+        "scope": "2024 연간",
+        "downloads": 28,
+        "hash": "g0l3h8k7i6j4",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 9
+      },
+      {
+        "id": "ESG-2024-Q3-001",
+        "type": "ESG 정량지표 공시",
+        "title": "2024년 Q3 ESG 안전 공시자료",
+        "issued": "2024-09-15",
+        "scope": "Q3 2024",
+        "downloads": 21,
+        "hash": "h1m4i9l8j7k5",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 8
+      },
+      {
+        "id": "ESG-2024-Q2-001",
+        "type": "중대재해 대응 증빙",
+        "title": "2024년 Q2 중대재해처벌법 준수 증빙",
+        "issued": "2024-06-20",
+        "scope": "Q2 2024",
+        "downloads": 17,
+        "hash": "i2n5j0m9k8l6",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 7
+      },
+      {
+        "id": "ESG-2024-Q1-001",
+        "type": "이사회 보고서",
+        "title": "2024년 Q1 안전경영 분석",
+        "issued": "2024-03-25",
+        "scope": "Q1 2024",
+        "downloads": 20,
+        "hash": "j3o6k1n0l9m7",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 6
+      },
+      {
+        "id": "ESG-2024-ANNUAL-001",
+        "type": "연간 통합 보고",
+        "title": "2024년 통합 안전·ESG 보고서",
+        "issued": "2024-12-28",
+        "scope": "2024 연간",
+        "downloads": 45,
+        "hash": "k4p7l2o1m0n8",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 18
+      },
+      {
+        "id": "ESG-2023-Q4-001",
+        "type": "규제 당국 제출",
+        "title": "2023년 안전보건 실적보고",
+        "issued": "2023-12-15",
+        "scope": "2023 연간",
+        "downloads": 26,
+        "hash": "l5q8m3p2n1o9",
+        "signer": "박EHS본부장",
+        "status": "published",
+        "recipients": 8
+      }
+    ],
+    "regulatoryMap": [
+      {
+        "regulation": "중대재해처벌법",
+        "ourMetric": "중대재해 0건 유지일·증빙 Hash체인",
+        "status": "충족",
+        "coverage": "100%"
+      },
+      {
+        "regulation": "산업안전보건법",
+        "ourMetric": "PPE 준수율·위험구역 개선·아차사고",
+        "status": "충족",
+        "coverage": "100%"
+      },
+      {
+        "regulation": "GRI 403 (직업 안전보건)",
+        "ourMetric": "TRIR·LTIFR·로봇 안전 정량지표",
+        "status": "충족",
+        "coverage": "95%"
+      },
+      {
+        "regulation": "KS ESG / KSI ESG 기준",
+        "ourMetric": "공시지표·이사회 보고체계",
+        "status": "충족",
+        "coverage": "100%"
+      },
+      {
+        "regulation": "ISO 45001 (안전경영시스템)",
+        "ourMetric": "안전경영 매트릭스·VLA 모니터링",
+        "status": "충족",
+        "coverage": "98%"
+      }
+    ]
+  }
+}

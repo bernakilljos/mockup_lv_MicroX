@@ -1,0 +1,229 @@
+{
+  "metadata": {
+    "lv": 5,
+    "persona": "admin",
+    "title": "양자 최적화 — 관리자뷰",
+    "description": "양자영감 솔버·네트워크·작업 큐 관리",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "globalKpi": [
+    {
+      "id": "kpi-001",
+      "label": "문제 변수 네트워크",
+      "value": "안정",
+      "unit": "상태",
+      "trend": "정상",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-002",
+      "label": "장비 온라인",
+      "value": "2/2",
+      "unit": "개",
+      "trend": "100%",
+      "color": "#7ef0be"
+    },
+    {
+      "id": "kpi-003",
+      "label": "대기 작업",
+      "value": 8,
+      "unit": "건",
+      "trend": "+2",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-004",
+      "label": "진행중",
+      "value": 3,
+      "unit": "건",
+      "trend": "-1",
+      "color": "#ff8aa3"
+    },
+    {
+      "id": "kpi-005",
+      "label": "월별 완료",
+      "value": 2847,
+      "unit": "건",
+      "trend": "+18%",
+      "color": "#8bc7ff"
+    },
+    {
+      "id": "kpi-006",
+      "label": "월별 비용",
+      "value": "1,420만원",
+      "unit": "예상",
+      "trend": "+12%",
+      "color": "#ffb877"
+    }
+  ],
+  "quantumDevices": [
+    {
+      "id": "QC-001",
+      "name": "CIM-Inspired (코히어런트 이징머신 시뮬)",
+      "type": "annealing",
+      "manufacturer": "양자영감 어닐러 Systems",
+      "qubitCount": 5000,
+      "qubitChipset": "Pegasus",
+      "onlineStatus": "online",
+      "utilizationRate": 72.5,
+      "temperature": "15.2mK",
+      "temperatureTrend": "stable",
+      "coherenceTime": "2.3μs",
+      "calibrationDate": "2026-06-08T09:00:00+09:00",
+      "status": "active",
+      "uptime": "99.7%",
+      "jobsProcessed": "1423/month"
+    },
+    {
+      "id": "QC-002",
+      "name": "IBM Quantum Hummingbird",
+      "type": "gate_based",
+      "manufacturer": "IBM",
+      "qubitCount": 127,
+      "qubitChipset": "Hummingbird",
+      "onlineStatus": "online",
+      "utilizationRate": 58.3,
+      "temperature": "18.5mK",
+      "temperatureTrend": "stable",
+      "coherenceTime": "1.8μs",
+      "calibrationDate": "2026-06-07T14:30:00+09:00",
+      "status": "active",
+      "uptime": "98.9%",
+      "jobsProcessed": "824/month"
+    }
+  ],
+  "jobQueueStats": {
+    "waiting": 8,
+    "processing": 3,
+    "completed": 2847,
+    "failed": 12,
+    "totalThroughput": "94.1 jobs/day",
+    "avgCompletionTime": "87분"
+  },
+  "jobQueue": [
+    {
+      "id": "JOB-001",
+      "name": "부정거래 조합 최적화",
+      "submittedBy": "김대리",
+      "department": "재무팀",
+      "variables": 128,
+      "constraints": 45,
+      "estimatedTime": "45분",
+      "priority": "high",
+      "status": "processing",
+      "progress": 42,
+      "progressBar": "███████░░░░░░░░░░░░",
+      "qubitsRequired": 256,
+      "submittedDate": "2026-06-09T13:50:00+09:00"
+    },
+    {
+      "id": "JOB-002",
+      "name": "자원 할당 최적화",
+      "submittedBy": "박매니저",
+      "department": "운영팀",
+      "variables": 256,
+      "constraints": 78,
+      "estimatedTime": "2시간",
+      "priority": "high",
+      "status": "processing",
+      "progress": 68,
+      "progressBar": "█████████████░░░",
+      "qubitsRequired": 512,
+      "submittedDate": "2026-06-09T12:30:00+09:00"
+    },
+    {
+      "id": "JOB-003",
+      "name": "현장 안전 규칙 최적화",
+      "submittedBy": "이과장",
+      "department": "리스크팀",
+      "variables": 64,
+      "constraints": 22,
+      "estimatedTime": "20분",
+      "priority": "medium",
+      "status": "processing",
+      "progress": 85,
+      "progressBar": "█████████████████░",
+      "qubitsRequired": 128,
+      "submittedDate": "2026-06-09T14:05:00+09:00"
+    },
+    {
+      "id": "JOB-004",
+      "name": "포트폴리오 분산 최적화",
+      "submittedBy": "정분석가",
+      "department": "재무팀",
+      "variables": 192,
+      "constraints": 56,
+      "estimatedTime": "1시간",
+      "priority": "high",
+      "status": "waiting",
+      "queuePosition": 1,
+      "qubitsRequired": 384,
+      "submittedDate": "2026-06-09T13:15:00+09:00"
+    },
+    {
+      "id": "JOB-005",
+      "name": "공급망 경로 최적화",
+      "submittedBy": "황지원",
+      "department": "운영팀",
+      "variables": 80,
+      "constraints": 28,
+      "estimatedTime": "30분",
+      "priority": "medium",
+      "status": "waiting",
+      "queuePosition": 2,
+      "qubitsRequired": 160,
+      "submittedDate": "2026-06-09T14:05:00+09:00"
+    },
+    {
+      "id": "JOB-006",
+      "name": "거래처 신용 조합",
+      "submittedBy": "김대리",
+      "department": "재무팀",
+      "variables": 156,
+      "constraints": 42,
+      "estimatedTime": "1시간 30분",
+      "priority": "medium",
+      "status": "waiting",
+      "queuePosition": 3,
+      "qubitsRequired": 312,
+      "submittedDate": "2026-06-09T11:20:00+09:00"
+    },
+    {
+      "id": "JOB-007",
+      "name": "법인카드 사용 패턴",
+      "submittedBy": "박매니저",
+      "department": "재무팀",
+      "variables": 112,
+      "constraints": 38,
+      "estimatedTime": "50분",
+      "priority": "low",
+      "status": "waiting",
+      "queuePosition": 4,
+      "qubitsRequired": 224,
+      "submittedDate": "2026-06-09T10:45:00+09:00"
+    },
+    {
+      "id": "JOB-008",
+      "name": "마진율 이상 감지",
+      "submittedBy": "정분석가",
+      "department": "R&D팀",
+      "variables": 76,
+      "constraints": 20,
+      "estimatedTime": "25분",
+      "priority": "low",
+      "status": "waiting",
+      "queuePosition": 5,
+      "qubitsRequired": 152,
+      "submittedDate": "2026-06-09T09:30:00+09:00"
+    }
+  ],
+  "costTracking": {
+    "monthToDate": "840만원",
+    "dailyAverage": "47.3만원",
+    "budgetLimit": "1,800만원",
+    "budgetUtilization": "46.7%",
+    "trend": "+12%",
+    "forecastMonth": "1,420만원",
+    "costPerJob": "2,980"
+  }
+}

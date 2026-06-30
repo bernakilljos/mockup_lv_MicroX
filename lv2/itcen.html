@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV2 AI 에이전트 플랫폼 — 아이티센코어 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV2 ITCEN Specific Styles */
+    .lv2-itcen-page {
+      --lv-color: #c79bff;
+      --lv-color-dark: #a66cc9;
+      --lv-color-light: #d4b8ff;
+    }
+
+    /* KPI Bar (6개) */
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(199, 155, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card .label {
+      font-size: 0.75rem;
+      color: #9fb8db;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-card .value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .kpi-card .trend {
+      font-size: 0.72rem;
+      color: #c79bff;
+      font-weight: 600;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-container {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(199, 155, 255, 0.18);
+    }
+
+    .chart-container h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 12px 0;
+    }
+
+    .chart-div {
+      min-height: 240px;
+      width: 100%;
+    }
+
+    /* Data Tables */
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 24px 0 16px 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(199, 155, 255, 0.15);
+    }
+
+    .section-title:first-of-type {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .data-section {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(199, 155, 255, 0.18);
+      overflow-x: auto;
+      margin-bottom: 24px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .data-table thead {
+      background: rgba(46, 98, 154, 0.25);
+      border-bottom: 1px solid rgba(199, 155, 255, 0.18);
+    }
+
+    .data-table th {
+      padding: 11px 12px;
+      text-align: left;
+      color: #c79bff;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(199, 155, 255, 0.09);
+      color: #c8d8ef;
+    }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(46, 98, 154, 0.12);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .status-badge.active {
+      background: rgba(126, 240, 190, 0.15);
+      color: #7ef0be;
+    }
+
+    .status-badge.trial {
+      background: rgba(199, 155, 255, 0.15);
+      color: #c79bff;
+    }
+
+    .status-badge.inactive {
+      background: rgba(255, 71, 87, 0.15);
+      color: #ff8aa3;
+    }
+
+    /* Customer Grid */
+    .customer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .customer-card {
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.3);
+      border: 1px solid rgba(199, 155, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .customer-card:hover {
+      background: rgba(20, 45, 75, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .customer-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .customer-icon {
+      font-size: 1.8rem;
+    }
+
+    .customer-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .customer-name {
+      font-size: 0.90rem;
+      color: #c8d8ef;
+      font-weight: 600;
+    }
+
+    .customer-category {
+      font-size: 0.70rem;
+      color: #c79bff;
+    }
+
+    .customer-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(199, 155, 255, 0.1);
+      font-size: 0.75rem;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      color: #9fb8db;
+    }
+
+    .stat-value {
+      color: #d4b8ff;
+      font-weight: 700;
+    }
+
+    /* Industry Badge */
+    .industry-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(199, 155, 255, 0.15);
+      color: #c79bff;
+      font-size: 0.70rem;
+      font-weight: 600;
+    }
+
+    /* Heatmap Card */
+    .heatmap-container {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(199, 155, 255, 0.18);
+      margin-bottom: 24px;
+    }
+
+    .heatmap-container h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 16px 0;
+    }
+
+    .heatmap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.80rem;
+    }
+
+    .heatmap-table th, .heatmap-table td {
+      padding: 8px;
+      text-align: center;
+      border: 1px solid rgba(199, 155, 255, 0.1);
+    }
+
+    .heatmap-table th {
+      background: rgba(46, 98, 154, 0.25);
+      color: #c79bff;
+      font-weight: 700;
+    }
+
+    .heatmap-cell {
+      color: #fff;
+      font-weight: 600;
+      border-radius: 4px;
+    }
+
+    .heatmap-low { background: rgba(126, 240, 190, 0.3); }
+    .heatmap-mid { background: rgba(199, 155, 255, 0.3); }
+    .heatmap-high { background: rgba(255, 71, 87, 0.3); }
+  
+/* [v9-fix3] customer-card 텍스트 가독성 강력 force (inline 우선순위) */
+.customer-card { background: rgba(20,45,75,0.55) !important; padding: 18px !important; min-height: 160px !important; }
+.customer-card .customer-name { color: #fff !important; font-size: 16px !important; font-weight: 800 !important; }
+.customer-card .customer-category { color: #dfb6ff !important; font-size: 13px !important; font-weight: 700 !important; }
+.customer-card .stat-label { color: #cfdcec !important; font-size: 12px !important; font-weight: 600 !important; }
+.customer-card .stat-value { color: #fff !important; font-size: 17px !important; font-weight: 800 !important; }
+.customer-card .industry-badge { color: #fff !important; font-size: 11.5px !important; padding: 3px 9px !important; background: rgba(124,229,255,0.18) !important; border-radius: 4px !important; }
+.customer-card .customer-icon { font-size: 28px !important; }
+
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/left-nav.js"></script>
+  <script defer src="../assets/app-extra.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body>
+  <div class="lv2-itcen-page">
+    <!-- Header with Nav -->
+    <div class="app-header">
+      <div class="header-content">
+        <h1>MicroRisk-X</h1>
+        <div class="nav-breadcrumb">
+          <span class="nav-item">LV2</span>
+          <span class="nav-divider">/</span>
+          <span class="nav-item active">AI 에이전트 플랫폼</span>
+          <span class="nav-divider">/</span>
+          <span class="nav-item">아이티센코어 — 운영자</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="theme-toggle">🌙</div>
+        <div class="user-avatar">ITCEN</div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="app-container">
+      <!-- KPI Bar (6 items) — AI Agent Platform 메트릭 -->
+      <div class="kpi-bar">
+        <div class="kpi-card">
+          <div class="label">구독 테넌트</div>
+          <div class="value">4,820</div>
+          <div class="trend">+7 이번 분기</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">총 AI 비서</div>
+          <div class="value">247</div>
+          <div class="trend">+34% 증가</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">월 도구 호출</div>
+          <div class="value">485,000회</div>
+          <div class="trend">+28% YoY</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">LV2 월 반복 매출</div>
+          <div class="value">28.5억원</div>
+          <div class="trend">+18% MoM</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">플랫폼 연간 매출</div>
+          <div class="value">246억원</div>
+          <div class="trend">+42% 확장</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">평균 서비스 응답</div>
+          <div class="value">94.2%</div>
+          <div class="trend">업타임 기준</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid (3 charts) -->
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3>테넌트별 AI 비서 수</h3>
+          <div id="lv2ItcenChart1" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>월 도구 호출량 추이</h3>
+          <div id="lv2ItcenChart2" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>산업별 세그먼트 비중</h3>
+          <div id="lv2ItcenChart3" class="chart-div"></div>
+        </div>
+      </div>
+
+      <!-- Active Customers (12+ cards) -->
+      <h2 class="section-title">🏢 활성 구독사 (12+ 카드)</h2>
+      <div class="customer-grid">
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🏦</div>
+            <div class="customer-info">
+              <div class="customer-name">유진기업</div>
+              <div class="customer-category">제조</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">18</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">42,500회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">제조</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🏭</div>
+            <div class="customer-info">
+              <div class="customer-name">세아제강</div>
+              <div class="customer-category">제조</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">12</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">28,300회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">제조</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🏛️</div>
+            <div class="customer-info">
+              <div class="customer-name">두산밥캣</div>
+              <div class="customer-category">공공</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">24</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">56,200회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">공공</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🏥</div>
+            <div class="customer-info">
+              <div class="customer-name">동원그룹</div>
+              <div class="customer-category">로봇 제조사</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">8</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">18,600회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">로봇 제조사</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🏪</div>
+            <div class="customer-info">
+              <div class="customer-name">대형 물류사</div>
+              <div class="customer-category">물류</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">11</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">25,400회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">물류</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">⚡</div>
+            <div class="customer-info">
+              <div class="customer-name">전력거래소</div>
+              <div class="customer-category">에너지</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">14</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">32,800회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">에너지</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">📱</div>
+            <div class="customer-info">
+              <div class="customer-name">건설사 T</div>
+              <div class="customer-category">건설</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">19</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">44,300회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">건설</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🚗</div>
+            <div class="customer-info">
+              <div class="customer-name">자동차 제조사</div>
+              <div class="customer-category">제조</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">22</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">51,700회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">제조</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🏢</div>
+            <div class="customer-info">
+              <div class="customer-name">보험사 A</div>
+              <div class="customer-category">제조</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">15</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">35,200회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">제조</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">🎓</div>
+            <div class="customer-info">
+              <div class="customer-name">대학교</div>
+              <div class="customer-category">교육</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">6</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">14,200회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">교육</span></div>
+        </div>
+
+        <div class="customer-card">
+          <div class="customer-header">
+            <div class="customer-icon">📚</div>
+            <div class="customer-info">
+              <div class="customer-name">출판사</div>
+              <div class="customer-category">미디어</div>
+            </div>
+          </div>
+          <div class="customer-stats">
+            <div class="stat-item">
+              <div class="stat-label">AI 비서</div>
+              <div class="stat-value">5</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">월 도구 호출</div>
+              <div class="stat-value">11,800회</div>
+            </div>
+          </div>
+          <div><span class="industry-badge">미디어</span></div>
+        </div>
+      </div>
+
+      <!-- Customer Usage Heatmap -->
+      <h2 class="section-title">🔥 고객사별 AI 비서 × 도구 호출 히트맵</h2>
+      <div class="heatmap-container">
+        <table class="heatmap-table">
+          <thead>
+            <tr>
+              <th>테넌트</th>
+              <th>AI 비서</th>
+              <th>활성률</th>
+              <th>월 호출</th>
+              <th>월 매출</th>
+              <th>순매출 유지율</th>
+              <th>강도</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">유진기업</td>
+              <td>18</td>
+              <td><div class="heatmap-cell heatmap-high">94%</div></td>
+              <td>42,500회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">4.2억원</td>
+              <td>145%</td>
+              <td><span class="industry-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff8aa3;">높음</span></td>
+            </tr>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">두산밥캣</td>
+              <td>24</td>
+              <td><div class="heatmap-cell heatmap-high">96%</div></td>
+              <td>56,200회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">5.6억원</td>
+              <td>138%</td>
+              <td><span class="industry-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff8aa3;">높음</span></td>
+            </tr>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">자동차 제조사</td>
+              <td>22</td>
+              <td><div class="heatmap-cell heatmap-high">92%</div></td>
+              <td>51,700회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">5.2억원</td>
+              <td>142%</td>
+              <td><span class="industry-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff8aa3;">높음</span></td>
+            </tr>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">세아제강</td>
+              <td>12</td>
+              <td><div class="heatmap-cell heatmap-mid">85%</div></td>
+              <td>28,300회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">2.8억원</td>
+              <td>128%</td>
+              <td><span class="industry-badge" style="background: rgba(199, 155, 255, 0.15); color: #c79bff;">중간</span></td>
+            </tr>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">건설사 T</td>
+              <td>19</td>
+              <td><div class="heatmap-cell heatmap-mid">88%</div></td>
+              <td>44,300회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">4.4억원</td>
+              <td>135%</td>
+              <td><span class="industry-badge" style="background: rgba(199, 155, 255, 0.15); color: #c79bff;">중간</span></td>
+            </tr>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">동원그룹</td>
+              <td>8</td>
+              <td><div class="heatmap-cell heatmap-low">78%</div></td>
+              <td>18,600회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">1.9억원</td>
+              <td>118%</td>
+              <td><span class="industry-badge" style="background: rgba(126, 240, 190, 0.15); color: #7ef0be;">낮음</span></td>
+            </tr>
+            <tr>
+              <td style="text-align: left; font-weight: 600;">대형 물류사</td>
+              <td>11</td>
+              <td><div class="heatmap-cell heatmap-low">82%</div></td>
+              <td>25,400회</td>
+              <td style="color: #d4b8ff; font-weight: 700;">2.5억원</td>
+              <td>125%</td>
+              <td><span class="industry-badge" style="background: rgba(126, 240, 190, 0.15); color: #7ef0be;">낮음</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Additional Charts -->
+      <h2 class="section-title">📊 추가 분석</h2>
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3>테넌트별 도구 호출 건수</h3>
+          <div id="lv2ItcenChart4" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>산업별 월 반복 매출</h3>
+          <div id="lv2ItcenChart5" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>LV2 연간 반복 매출 분기별</h3>
+          <div id="lv2ItcenChart6" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>🌐 산업별 Agent 채택률</h3>
+          <div id="lv2ItcenChart7" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>📉 분기별 평균 처리 시간 (초)</h3>
+          <div id="lv2ItcenChart8" class="chart-div"></div>
+        </div>
+      </div>
+
+      <!-- Subscription Plans Summary -->
+      <h2 class="section-title">💼 구독 현황 요약</h2>
+      <div class="data-section">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>테넌트</th>
+              <th>상태</th>
+              <th>계약 시작</th>
+              <th>갱신 예정</th>
+              <th>AI 비서</th>
+              <th>월 비용</th>
+              <th>활용률</th>
+              <th>만족도</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>유진기업</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2022-03-01</td>
+              <td>2025-03-01</td>
+              <td>18</td>
+              <td>4.2억원</td>
+              <td>94%</td>
+              <td>⭐⭐⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>두산밥캣</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2021-08-15</td>
+              <td>2025-08-15</td>
+              <td>24</td>
+              <td>5.6억원</td>
+              <td>96%</td>
+              <td>⭐⭐⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>자동차 제조사</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2023-02-20</td>
+              <td>2025-02-20</td>
+              <td>22</td>
+              <td>5.2억원</td>
+              <td>92%</td>
+              <td>⭐⭐⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>세아제강</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2022-09-10</td>
+              <td>2024-09-10</td>
+              <td>12</td>
+              <td>2.8억원</td>
+              <td>85%</td>
+              <td>⭐⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>건설사 T</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2023-05-12</td>
+              <td>2025-05-12</td>
+              <td>19</td>
+              <td>4.4억원</td>
+              <td>88%</td>
+              <td>⭐⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>동원그룹</td>
+              <td><span class="status-badge trial">평가판</span></td>
+              <td>2024-03-01</td>
+              <td>2024-06-01</td>
+              <td>8</td>
+              <td>1.9억원</td>
+              <td>78%</td>
+              <td>⭐⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>대형 물류사</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2023-01-08</td>
+              <td>2025-01-08</td>
+              <td>11</td>
+              <td>2.5억원</td>
+              <td>82%</td>
+              <td>⭐⭐⭐</td>
+            </tr>
+            <tr>
+              <td>전력거래소</td>
+              <td><span class="status-badge active">활성</span></td>
+              <td>2023-06-25</td>
+              <td>2025-06-25</td>
+              <td>14</td>
+              <td>3.3억원</td>
+              <td>89%</td>
+              <td>⭐⭐⭐⭐</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 테넌트별 AI 비서 수
+    const chart1 = echarts.init(document.getElementById('lv2ItcenChart1'));
+    const option1 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 60, right: 20, top: 20, bottom: 30 },
+      xAxis: { type: 'value', axisLabel: { color: '#9fb8db', fontSize: 10 } },
+      yAxis: {
+        type: 'category',
+        data: ['K제조', 'S제조', '두산밥캣', '전력', '건설', '로봇 제조사', '물류', '자동차', '보험', '대학'],
+        axisLabel: { color: '#9fb8db', fontSize: 9 }
+      },
+      series: [{
+        type: 'bar',
+        data: [18, 12, 24, 14, 19, 8, 11, 22, 15, 6],
+        itemStyle: { color: 'rgba(199, 155, 255, 0.6)' },
+        label: { show: true, position: 'right', color: '#d4b8ff', fontSize: 9 }
+      }]
+    };
+    chart1.setOption(option1);
+
+    // 월 도구 호출량 추이
+    const chart2 = echarts.init(document.getElementById('lv2ItcenChart2'));
+    const option2 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['1월', '2월', '3월', '4월', '5월', '6월'],
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(199, 155, 255, 0.1)' } }
+      },
+      series: [{
+        type: 'line',
+        data: [312, 348, 401, 445, 468, 485],
+        smooth: true,
+        itemStyle: { color: '#c79bff' },
+        lineStyle: { color: '#c79bff', width: 2 },
+        areaStyle: { color: 'rgba(199, 155, 255, 0.2)' },
+        label: { show: true, position: 'top', color: '#d4b8ff', fontSize: 10 }
+      }]
+    };
+    chart2.setOption(option2);
+
+    // 산업별 세그먼트 비중
+    const chart3 = echarts.init(document.getElementById('lv2ItcenChart3'));
+    const option3 = {
+      tooltip: { trigger: 'item' },
+      legend: { orient: 'bottom', textStyle: { color: '#9fb8db', fontSize: 10 } },
+      series: [{
+        type: 'pie',
+        radius: '60%',
+        data: [
+          { value: 42, name: '제조' },
+          { value: 28, name: '제조' },
+          { value: 18, name: '공공' },
+          { value: 12, name: '건설' },
+          { value: 5, name: '기타' }
+        ],
+        itemStyle: {
+          color: function(params) {
+            const colors = ['#c79bff', '#7ef0be', '#ffb877', '#ff8aa3', '#d4b8ff'];
+            return colors[params.dataIndex];
+          }
+        },
+        label: { color: '#c8d8ef', fontSize: 9 }
+      }]
+    };
+    chart3.setOption(option3);
+
+    // 테넌트별 도구 호출 건수
+    const chart4 = echarts.init(document.getElementById('lv2ItcenChart4'));
+    const option4 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['1분기', '2분기', '3분기', '4분기'],
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(199, 155, 255, 0.1)' } }
+      },
+      series: [
+        {
+          name: '제조',
+          type: 'bar',
+          data: [42.5, 48.3, 52.1, 55.8],
+          itemStyle: { color: 'rgba(199, 155, 255, 0.6)' }
+        },
+        {
+          name: '제조',
+          type: 'bar',
+          data: [28.3, 32.1, 36.4, 40.2],
+          itemStyle: { color: 'rgba(126, 240, 190, 0.6)' }
+        }
+      ]
+    };
+    chart4.setOption(option4);
+
+    // 산업별 월 반복 매출
+    const chart5 = echarts.init(document.getElementById('lv2ItcenChart5'));
+    const option5 = {
+      tooltip: { trigger: 'item' },
+      legend: { orient: 'bottom', textStyle: { color: '#9fb8db', fontSize: 10 } },
+      series: [{
+        type: 'pie',
+        radius: '60%',
+        data: [
+          { value: 54, name: '제조' },
+          { value: 32, name: '제조' },
+          { value: 18, name: '공공' },
+          { value: 9, name: '건설' },
+          { value: 3, name: '기타' }
+        ],
+        itemStyle: {
+          color: function(params) {
+            const colors = ['#c79bff', '#7ef0be', '#ffb877', '#ff8aa3', '#d4b8ff'];
+            return colors[params.dataIndex];
+          }
+        },
+        label: { color: '#c8d8ef', fontSize: 10 }
+      }]
+    };
+    chart5.setOption(option5);
+
+    // LV2 연간 반복 매출 분기별
+    const chart6 = echarts.init(document.getElementById('lv2ItcenChart6'));
+    const option6 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['2024년', '2025년 1분기', '2분기', '3분기'],
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#9fb8db', fontSize: 10, formatter: '{value}M원' },
+        splitLine: { lineStyle: { color: 'rgba(199, 155, 255, 0.1)' } }
+      },
+      series: [{
+        type: 'bar',
+        data: [18200, 21450, 23850, 24600],
+        itemStyle: { color: 'rgba(199, 155, 255, 0.7)' },
+        label: { show: true, position: 'top', color: '#d4b8ff', fontSize: 10, formatter: '{c}M' }
+      }]
+    };
+    chart6.setOption(option6);
+
+    // 차트 7: 산업별 Agent 채택률 (pie, legend 우측, 수치화)
+    const chart7 = echarts.init(document.getElementById('lv2ItcenChart7'));
+    chart7.setOption({
+      tooltip: { trigger: 'item', formatter: '{b}<br/>채택률: <b>{c}%</b>' },
+      legend: { orient: 'vertical', right: 8, top: 'middle',
+        textStyle: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 },
+        itemWidth: 14, itemHeight: 10, itemGap: 12 },
+      series: [{
+        type: 'pie', radius: ['40%', '66%'], center: ['38%', '50%'],
+        avoidLabelOverlap: true,
+        data: [
+          { value: 32, name: '제조',   itemStyle: { color: '#c79bff' } },
+          { value: 24, name: '금융',   itemStyle: { color: '#7df0c8' } },
+          { value: 18, name: '유통',   itemStyle: { color: '#7ce5ff' } },
+          { value: 14, name: '건설',   itemStyle: { color: '#ffb877' } },
+          { value:  8, name: '기타',   itemStyle: { color: '#9fb8db' } }
+        ],
+        label: { show: true, color: '#fff', fontSize: 15, fontWeight: 800, formatter: '{c}%' },
+        labelLine: { length: 10, length2: 6 }
+      }]
+    });
+    window.addEventListener('resize', () => chart7.resize());
+
+    // 차트 8: 분기별 평균 처리 시간 (bar, 단위 초)
+    const chart8 = echarts.init(document.getElementById('lv2ItcenChart8'));
+    chart8.setOption({
+      tooltip: { trigger: 'axis', formatter: '{b}<br/>평균: <b>{c}초</b>' },
+      grid: { left: 56, right: 24, top: 30, bottom: 36 },
+      xAxis: { type: 'category', data: ['1분기','2분기','3분기','4분기'],
+        axisLine: { lineStyle: { color: '#c79bff' } },
+        axisLabel: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 } },
+      yAxis: { type: 'value', name: '초',
+        nameTextStyle: { color: '#9fb8db', fontSize: 12, fontWeight: 700 },
+        axisLabel: { color: '#9fb8db', fontSize: 12, fontWeight: 700, formatter: '{value}초' },
+        splitLine: { lineStyle: { color: 'rgba(199, 155, 255, 0.1)' } } },
+      series: [{
+        type: 'bar', barWidth: '46%', data: [2.8, 2.4, 1.9, 1.6],
+        itemStyle: { color: 'rgba(125, 240, 200, 0.85)', borderRadius: [6,6,0,0] },
+        label: { show: true, position: 'top', color: '#fff', fontSize: 14, fontWeight: 800, formatter: '{c}초' }
+      }]
+    });
+    window.addEventListener('resize', () => chart8.resize());
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV2 에이전트 리스크 — 관리자뷰 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV2 Admin Specific Styles */
+    .lv2-admin-page {
+      --lv-color: #c79bff;
+      --lv-color-dark: #a66cc9;
+    }
+
+    /* KPI Bar */
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(199, 155, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card .label {
+      font-size: 0.75rem;
+      color: #9fb8db;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-card .value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .kpi-card .trend {
+      font-size: 0.72rem;
+      color: #7ce5ff;
+      font-weight: 600;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-container {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .chart-container h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 12px 0;
+    }
+
+    .chart-div {
+      min-height: 240px;
+      width: 100%;
+    }
+
+    /* Data Tables */
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 24px 0 16px 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(199, 155, 255, 0.15);
+    }
+
+    .section-title:first-of-type {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .data-section {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(139, 183, 231, 0.18);
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .data-table thead {
+      background: rgba(46, 98, 154, 0.25);
+      border-bottom: 1px solid rgba(139, 183, 231, 0.18);
+    }
+
+    .data-table th {
+      padding: 11px 12px;
+      text-align: left;
+      color: #7ce5ff;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(139, 183, 231, 0.09);
+      color: #c8d8ef;
+    }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(46, 98, 154, 0.12);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .status-badge.active {
+      background: rgba(126, 240, 190, 0.15);
+      color: #7ef0be;
+    }
+
+    .status-badge.inactive {
+      background: rgba(155, 184, 219, 0.15);
+      color: #9fb8db;
+    }
+
+    .percent-text {
+      font-weight: 700;
+      color: #eaf3ff;
+    }
+
+    .trend-up {
+      color: #ff8aa3;
+    }
+
+    .trend-down {
+      color: #7ef0be;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: rgba(6, 16, 28, 0.95);
+      border: 1px solid rgba(199, 155, 255, 0.3);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 700px;
+      max-height: 80vh;
+      overflow: auto;
+      position: relative;
+    }
+
+    .modal-header {
+      padding: 20px;
+      border-bottom: 1px solid rgba(199, 155, 255, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #eaf3ff;
+    }
+
+    .m-close {
+      background: none;
+      border: none;
+      color: #9fb8db;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0;
+      width: 28px;
+      height: 28px;
+    }
+
+    .m-close:hover {
+      color: #fff;
+    }
+
+    .modal-content {
+      padding: 20px;
+      color: #c8d8ef;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .modal-content h4 {
+      color: #eaf3ff;
+      font-weight: 700;
+      margin: 16px 0 8px 0;
+      font-size: 0.95rem;
+    }
+
+    .modal-content p {
+      margin: 0 0 12px 0;
+    }
+
+    .modal-content table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.80rem;
+      margin: 12px 0;
+    }
+
+    .modal-content table th {
+      background: rgba(46, 98, 154, 0.25);
+      padding: 8px;
+      text-align: left;
+      color: #8bc7ff;
+      font-weight: 600;
+    }
+
+    .modal-content table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(139, 183, 231, 0.09);
+    }
+
+    .modal-actions {
+      padding: 20px;
+      border-top: 1px solid rgba(199, 155, 255, 0.2);
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid rgba(199, 155, 255, 0.4);
+      background: rgba(199, 155, 255, 0.1);
+      color: #d4b8ff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(199, 155, 255, 0.2);
+    }
+
+    .btn-primary {
+      background: rgba(199, 155, 255, 0.3);
+      border-color: rgba(199, 155, 255, 0.6);
+      color: #fff;
+    }
+
+    /* Filter Box */
+    .filter-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.3);
+      border: 1px solid rgba(199, 155, 255, 0.2);
+      margin-bottom: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 0.82rem;
+      color: #9fb8db;
+      font-weight: 600;
+    }
+
+    .filter-select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(199, 155, 255, 0.3);
+      background: rgba(31, 63, 105, 0.4);
+      color: #c8d8ef;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .filter-select:hover {
+      border-color: rgba(199, 155, 255, 0.6);
+    }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/app-extra.js"></script>
+  <script defer src="../assets/left-nav.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body class="lv2-admin-page">
+<script type="application/json" data-src="../assets/data/lv2-admin.json">{
+  "metadata": {
+    "lv": 2,
+    "persona": "admin",
+    "title": "에이전트·자동화 리스크 — 관리자뷰",
+    "description": "Agent 정책·권한·Tool-call 흐름을 관리",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "globalKpi": [
+    {
+      "id": "kpi-001",
+      "label": "전체 Agent",
+      "value": 24,
+      "unit": "개",
+      "trend": "+2",
+      "color": "#c79bff"
+    },
+    {
+      "id": "kpi-002",
+      "label": "Tool Call 총량",
+      "value": "94,000",
+      "unit": "건/일",
+      "trend": "+8.3%",
+      "color": "#8bc7ff"
+    },
+    {
+      "id": "kpi-003",
+      "label": "에러 건수",
+      "value": 12,
+      "unit": "건/일",
+      "trend": "-1",
+      "color": "#ffb877"
+    },
+    {
+      "id": "kpi-004",
+      "label": "차단됨",
+      "value": 3,
+      "unit": "건/일",
+      "trend": "0",
+      "color": "#ff4757"
+    },
+    {
+      "id": "kpi-005",
+      "label": "일일 비용",
+      "value": "210만원",
+      "unit": "평균",
+      "trend": "+5.2%",
+      "color": "#ffb877"
+    }
+  ],
+  "agentRegistry": [
+    {
+      "id": "BOT-2026-0101",
+      "name": "거래분석 Agent",
+      "type": "fraud_detection",
+      "description": "이상거래 패턴 분석",
+      "mcpStatus": "active",
+      "toolCallCount": 12400,
+      "toolCallTrend": "+5%",
+      "errorCount": 2,
+      "errorRate": "0.016%",
+      "department": "재무팀",
+      "status": "active",
+      "uptime": "99.8%",
+      "permissions": 3,
+      "lastActivity": "2026-06-09T14:20:00+09:00"
+    },
+    {
+      "id": "BOT-2026-0102",
+      "name": "규칙검증 Agent",
+      "type": "rule_check",
+      "description": "탐지 규칙 검증",
+      "mcpStatus": "active",
+      "toolCallCount": 8900,
+      "toolCallTrend": "+3%",
+      "errorCount": 1,
+      "errorRate": "0.011%",
+      "department": "재무팀",
+      "status": "active",
+      "uptime": "99.5%",
+      "permissions": 2,
+      "lastActivity": "2026-06-09T14:18:00+09:00"
+    },
+    {
+      "id": "BOT-2026-0201",
+      "name": "로봇제어 Agent",
+      "type": "robot_control",
+      "description": "협동로봇 제어",
+      "mcpStatus": "active",
+      "toolCallCount": 15600,
+      "toolCallTrend": "+12%",
+      "errorCount": 3,
+      "errorRate": "0.019%",
+      "department": "운영팀",
+      "status": "active",
+      "uptime": "98.3%",
+      "permissions": 5,
+      "lastActivity": "2026-06-09T14:15:00+09:00",
+      "restrictions": "critical_commands"
+    },
+    {
+      "id": "BOT-2026-0202",
+      "name": "현장감시 Agent",
+      "type": "site_monitoring",
+      "description": "현장 위험도 모니터링",
+      "mcpStatus": "active",
+      "toolCallCount": 11200,
+      "toolCallTrend": "+7%",
+      "errorCount": 2,
+      "errorRate": "0.018%",
+      "department": "운영팀",
+      "status": "active",
+      "uptime": "99.1%",
+      "permissions": 3,
+      "lastActivity": "2026-06-09T14:12:00+09:00"
+    }
+  ],
+  "toolPermissionMatrix": [
+    {
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "transaction_analyzer",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 50000,
+      "dailyUsage": 12400
+    },
+    {
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "anomaly_detector",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 30000,
+      "dailyUsage": 8900
+    },
+    {
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "data_exporter",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 10000,
+      "dailyUsage": 2100
+    },
+    {
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_validator",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 20000,
+      "dailyUsage": 5600
+    },
+    {
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_tester",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 15000,
+      "dailyUsage": 3300
+    },
+    {
+      "agent": "BOT-2026-0201",
+      "agentName": "로봇제어 Agent",
+      "tool": "robot_controller",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 50000,
+      "dailyUsage": 15600
+    },
+    {
+      "agent": "BOT-2026-0201",
+      "agentName": "로봇제어 Agent",
+      "tool": "motor_command",
+      "permission": "restricted",
+      "approval": true,
+      "restrictions": "치명적 명령은 수동 승인 필수",
+      "dailyLimit": 5000,
+      "dailyUsage": 125
+    },
+    {
+      "agent": "BOT-2026-0202",
+      "agentName": "현장감시 Agent",
+      "tool": "camera_feed_reader",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 100000,
+      "dailyUsage": 11200
+    },
+    {
+      "agent": "BOT-2026-0202",
+      "agentName": "현장감시 Agent",
+      "tool": "alert_generator",
+      "permission": "allowed",
+      "approval": true,
+      "dailyLimit": 5000,
+      "dailyUsage": 320
+    }
+  ],
+  "policies": [
+    {
+      "id": "POLICY-001",
+      "name": "일일 Tool Call 한도",
+      "target": "all_agents",
+      "condition": "Tool Call 수",
+      "threshold": 100000,
+      "action": "rate_limit",
+      "currentUsage": 48100,
+      "status": "active",
+      "createdDate": "2026-02-01"
+    },
+    {
+      "id": "POLICY-002",
+      "name": "치명적 명령 승인",
+      "target": "BOT-2026-0201",
+      "condition": "motor_command with power > 500W",
+      "threshold": 1,
+      "action": "require_approval",
+      "status": "active",
+      "createdDate": "2026-03-01"
+    },
+    {
+      "id": "POLICY-003",
+      "name": "개인정보 접근 제어",
+      "target": "all_agents",
+      "condition": "PII 필드 접근",
+      "threshold": 0,
+      "action": "deny",
+      "status": "active",
+      "createdDate": "2026-01-15"
+    },
+    {
+      "id": "POLICY-004",
+      "name": "에러율 임계값",
+      "target": "all_agents",
+      "condition": "일일 에러율",
+      "threshold": "0.1%",
+      "action": "alert",
+      "currentRate": "0.018%",
+      "status": "active",
+      "createdDate": "2026-04-01"
+    }
+  ],
+  "toolCallTelemetry": [
+    {
+      "id": "TEL-001",
+      "timestamp": "2026-06-09T14:20:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "tool": "transaction_analyzer",
+      "input": "{\"tx_id\": \"TXN-001\"}",
+      "result": "success",
+      "duration": 145,
+      "outputSize": "450KB"
+    },
+    {
+      "id": "TEL-002",
+      "timestamp": "2026-06-09T14:18:00+09:00",
+      "agent": "BOT-2026-0102",
+      "agentName": "규칙검증 Agent",
+      "tool": "rule_validator",
+      "input": "{\"rule_id\": \"R-LV1-001\"}",
+      "result": "success",
+      "duration": 89,
+      "rulesChecked": 12
+    }
+  ],
+  "killSwitchHistory": [
+    {
+      "id": "KILL-001",
+      "timestamp": "2026-06-08T15:30:00+09:00",
+      "agent": "BOT-2026-0201",
+      "agentName": "로봇제어 Agent",
+      "reason": "motor_command 무한 루프 감지",
+      "duration": "2시간 30분",
+      "status": "resolved",
+      "resolution": "코드 패치 적용"
+    },
+    {
+      "id": "KILL-002",
+      "timestamp": "2026-06-07T11:15:00+09:00",
+      "agent": "BOT-2026-0101",
+      "agentName": "거래분석 Agent",
+      "reason": "API 호출 rate limit 초과",
+      "duration": "15분",
+      "status": "resolved",
+      "resolution": "Rate limiter 조정"
+    },
+    {
+      "id": "KILL-003",
+      "timestamp": "2026-06-06T09:45:00+09:00",
+      "agent": "BOT-2026-0202",
+      "agentName": "현장감시 Agent",
+      "reason": "카메라 피드 타임아웃",
+      "duration": "1시간",
+      "status": "resolved",
+      "resolution": "네트워크 복구"
+    }
+  ]
+}</script>
+
+
+
+  <!-- TopBar -->
+  <div class="rms-header">
+    <div class="logo">
+      <div class="mark">🛡️</div>
+      <span>MicroRisk-X</span>
+      <span class="sub">LV2 · 관리자</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="demo-badge">Demo</div>
+    <div class="user">
+      <span>최팀장 (보안팀)</span>
+      <div class="avatar">C</div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="rms-container">
+    <!-- LeftSidebar -->
+    <div class="rms-sidebar">
+      <div class="sidebar-header">LV 선택</div>
+
+      <a class="risk-tab c1" href="../lv1/admin.html">
+        <span class="dot">●</span>
+        <span>LV1 · 기업</span>
+      </a>
+      <a class="risk-tab c2 active" href="../lv2/admin.html">
+        <span class="dot">●</span>
+        <span>LV2 · 에이전트</span>
+      </a>
+      <a class="risk-tab c3" href="../lv3/admin.html">
+        <span class="dot">●</span>
+        <span>LV3 · 물리 AI</span>
+      </a>
+      <a class="risk-tab c4" href="../lv4/admin.html">
+        <span class="dot">●</span>
+        <span>LV4 · Twin</span>
+      </a>
+      <a class="risk-tab c5" href="../lv5/admin.html">
+        <span class="dot">●</span>
+        <span>LV5 · Quantum</span>
+      </a>
+      <a class="risk-tab c6" href="../lv6/admin.html">
+        <span class="dot">●</span>
+        <span>LV6 · 자기개선</span>
+      </a>
+      <a class="risk-tab c7" href="../lv7/admin.html">
+        <span class="dot">●</span>
+        <span>LV7 · 감사</span>
+      </a>
+
+      <div class="role-toggle">
+        <label>
+          <input type="radio" name="role" value="user" onchange="MRX.role.set('user'); switchView();">
+          사용자
+        </label>
+        <label>
+          <input type="radio" name="role" value="admin" checked onchange="MRX.role.set('admin'); switchView();">
+          관리자
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="risk-section">
+      <div class="dashboard-view">
+
+        <!-- KPI Bar: 전사 지표 -->
+        <div class="kpi-bar" id="kpiBar">
+          <!-- 동적 렌더링 -->
+        </div>
+
+        <!-- Charts: 5개 -->
+        <div class="charts-grid">
+          <div class="chart-container">
+            <h3>🏥 Agent 활동 추세</h3>
+            <div id="toolCallChart" class="chart-div"></div>
+          </div>
+          <div class="chart-container">
+            <h3>⚠️ 에러 분포</h3>
+            <div id="errorChart" class="chart-div"></div>
+          </div>
+          <div class="chart-container">
+            <h3>📊 상태별 분포</h3>
+            <div id="statusChart" class="chart-div"></div>
+          </div>
+          <div class="chart-container">
+            <h3>📅 주간 호출 추이</h3>
+            <div id="weeklyChart" class="chart-div"></div>
+          </div>
+          <div class="chart-container">
+            <h3>🏷️ 부서별 Agent 분포</h3>
+            <div id="deptChart" class="chart-div"></div>
+          </div>
+        </div>
+
+        <!-- Filter Box -->
+        <div class="filter-box">
+          <span class="filter-label">필터:</span>
+          <select class="filter-select">
+            <option>부서 · 전체</option>
+            <option>재무팀</option>
+            <option>운영팀</option>
+            <option>리스크팀</option>
+          </select>
+          <select class="filter-select">
+            <option>상태 · 전체</option>
+            <option>활성</option>
+            <option>비활성</option>
+          </select>
+          <select class="filter-select">
+            <option>기간 · 최근 30일</option>
+            <option>최근 7일</option>
+            <option>최근 90일</option>
+          </select>
+        </div>
+
+        <!-- Agent Registry -->
+        <h3 class="section-title">🤖 Agent 레지스트리</h3>
+        <div class="data-section">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Agent명</th>
+                <th>타입</th>
+                <th>부서</th>
+                <th>일일 호출</th>
+                <th>에러</th>
+                <th>에러율</th>
+                <th>상태</th>
+                <th style="text-align: center;">액션</th>
+              </tr>
+            </thead>
+            <tbody id="agentRegistryTableBody">
+              <!-- 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tool Permission Matrix -->
+        <h3 class="section-title">🔐 Tool 권한 매트릭스</h3>
+        <div class="data-section">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Tool</th>
+                <th>권한</th>
+                <th>승인</th>
+                <th>일일 한도</th>
+                <th>오늘 사용</th>
+                <th style="text-align: center;">액션</th>
+              </tr>
+            </thead>
+            <tbody id="toolPermissionTableBody">
+              <!-- 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Telemetry Log -->
+        <h3 class="section-title">📡 최근 Tool Call 로그</h3>
+        <div class="data-section">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>시간</th>
+                <th>Agent</th>
+                <th>Tool</th>
+                <th>상태</th>
+                <th>소요 시간</th>
+                <th>세부</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody">
+              <!-- 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle">Agent 상세</h3>
+        <button class="m-close" onclick="MRX.modal.close();">✕</button>
+      </div>
+      <div class="modal-content" id="modalContent">
+        <!-- 동적 콘텐츠 -->
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="MRX.modal.close();">닫기</button>
+        <button class="btn btn-primary" onclick="(window.MRXX ? MRXX.toast('권한 변경 완료','info') : alert('권한 변경 완료')); MRX.modal.close();">권한 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // LV2 Admin Page Script
+    // ============================================================
+    let lv2AdminData = null;
+
+    // 데이터 로드
+    async function loadData() {
+      try {
+        const response = await fetch('../assets/data/lv2-admin.json');
+        lv2AdminData = await response.json();
+        renderPage();
+      } catch (error) {
+        console.error('데이터 로드 실패:', error);
+      }
+    }
+
+    function renderPage() {
+      if (!lv2AdminData) return;
+
+      renderKpiBar();
+      renderAgentRegistryTable();
+      renderToolPermissionTable();
+      renderTelemetryTable();
+      renderCharts();
+    }
+
+    // KPI Bar 렌더링
+    function renderKpiBar() {
+      const kpiBar = document.getElementById('kpiBar');
+      kpiBar.innerHTML = '';
+
+      lv2AdminData.globalKpi.forEach(kpi => {
+        const kpiDiv = document.createElement('div');
+        kpiDiv.className = 'kpi-card';
+        kpiDiv.innerHTML = `
+          <div class="label">${kpi.label}</div>
+          <div class="value">${kpi.value}</div>
+          <div class="trend">${kpi.trend}</div>
+        `;
+        kpiBar.appendChild(kpiDiv);
+      });
+    }
+
+    // Agent Registry 테이블
+    function renderAgentRegistryTable() {
+      const tbody = document.getElementById('agentRegistryTableBody');
+      tbody.innerHTML = '';
+
+      lv2AdminData.agentRegistry.forEach(agent => {
+        const statusClass = agent.status === 'active' ? 'active' : 'inactive';
+        const statusLabel = agent.status === 'active' ? '활성' : '비활성';
+
+        const row = document.createElement('tr');
+        row.onclick = () => openAgentModal(agent);
+        row.innerHTML = `
+          <td style="font-weight: 600; color: #eaf3ff;">${agent.name}</td>
+          <td>${agent.type}</td>
+          <td>${agent.department}</td>
+          <td><strong>${agent.toolCallCount.toLocaleString()}</strong></td>
+          <td><span class="trend-up">${agent.errorCount}</span></td>
+          <td><span class="percent-text">${agent.errorRate}</span></td>
+          <td>
+            <div class="status-badge ${statusClass}">
+              ${statusLabel}
+            </div>
+          </td>
+          <td style="text-align: center;">
+            <button class="btn" style="padding: 6px 12px; font-size: 0.75rem;" onclick="event.stopPropagation(); openAgentModal(lv2AdminData.agentRegistry.find(a => a.id === '${agent.id}'));">
+              자세히
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Tool Permission Matrix
+    function renderToolPermissionTable() {
+      const tbody = document.getElementById('toolPermissionTableBody');
+      tbody.innerHTML = '';
+
+      // 전체 권한 중 최대 25개만 표시
+      const permissions = lv2AdminData.toolPermissionMatrix.slice(0, 25);
+
+      permissions.forEach(perm => {
+        const permissionLabel = perm.permission === 'allowed' ? '허용' : '차단';
+        const permissionClass = perm.permission === 'allowed' ? 'active' : 'inactive';
+        const approvalLabel = perm.approval ? '✓' : '-';
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td style="font-weight: 500; color: #c8d8ef;">${perm.agentName}</td>
+          <td>${perm.tool}</td>
+          <td>
+            <div class="status-badge ${permissionClass}">
+              ${permissionLabel}
+            </div>
+          </td>
+          <td style="text-align: center; font-weight: 600;">${approvalLabel}</td>
+          <td><span class="percent-text">${perm.dailyLimit.toLocaleString()}</span></td>
+          <td><span class="percent-text">${perm.dailyUsage.toLocaleString()}</span></td>
+          <td style="text-align: center;">
+            <button class="btn" style="padding: 6px 12px; font-size: 0.75rem;">편집</button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Telemetry 로그
+    function renderTelemetryTable() {
+      const tbody = document.getElementById('telemetryTableBody');
+      tbody.innerHTML = '';
+
+      if (!lv2AdminData.telemetryLog) {
+        // telemetryLog가 없으면 임의 생성
+        lv2AdminData.telemetryLog = lv2AdminData.agentRegistry.slice(0, 15).map((agent, idx) => ({
+          timestamp: new Date(Date.now() - idx * 60000).toISOString(),
+          agent: agent.name,
+          agentId: agent.id,
+          tool: `${agent.type}_tool_${idx}`,
+          status: Math.random() > 0.05 ? 'success' : 'error',
+          duration: Math.floor(Math.random() * 500) + 50,
+          details: '요청 처리 완료'
+        }));
+      }
+
+      lv2AdminData.telemetryLog.slice(0, 20).forEach(log => {
+        const statusClass = log.status === 'success' ? 'active' : 'inactive';
+        const statusLabel = log.status === 'success' ? '성공' : '실패';
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${new Date(log.timestamp).toLocaleTimeString('ko-KR')}</td>
+          <td style="font-weight: 500;">${log.agent}</td>
+          <td>${log.tool}</td>
+          <td>
+            <div class="status-badge ${statusClass}">
+              ${statusLabel}
+            </div>
+          </td>
+          <td>${log.duration}ms</td>
+          <td style="font-size: 0.78rem; color: #9fb8db;">${log.details}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // 모달 열기 — MRXX 2-row 테이블 위임
+    function openAgentModal(agent) {
+      if (!agent) return;
+      var pairs = [
+        ['Agent ID',    '<code>' + (agent.id || '-') + '</code>'],
+        ['Agent 명',    agent.name || '-'],
+        ['상태',        agent.status === 'active' ? '✅ 활성' : '⏸ 비활성'],
+        ['부서',        agent.department || '-'],
+        ['설명',        agent.description || '-'],
+        ['일일 호출',   (agent.toolCallCount || 0).toLocaleString('ko-KR') + '건 (' + (agent.toolCallTrend || '-') + ')'],
+        ['에러',        (agent.errorCount || 0) + '건 (' + (agent.errorRate || '0%') + ')'],
+        ['가동률',      agent.uptime || '-'],
+        ['권한 개수',   (agent.permissions || 0) + '개'],
+        ['MCP 상태',    agent.mcpStatus || '-'],
+        ['제한 사항',   agent.restrictions || '없음'],
+        ['마지막 활동', agent.lastActivity ? new Date(agent.lastActivity).toLocaleString('ko-KR') : '-']
+      ];
+      var actions = [
+        { label: '📊 로그 보기',   kind: 'primary', onclick: "(window.MRXX ? MRXX.toast('Agent 로그 — 데모','info') : alert('Agent 로그 — 데모')); MRXX.closeModal();" },
+        { label: '⚙️ 권한 편집',   kind: 'default', onclick: "(window.MRXX ? MRXX.toast('권한 편집 화면','info') : alert('권한 편집 화면')); MRXX.closeModal();" },
+        { label: '⏸ 일시정지',     kind: 'danger',  onclick: "(window.MRXX ? MRXX.toast('Agent 일시정지','info') : alert('Agent 일시정지')); MRXX.closeModal();" },
+        { label: '닫기',           kind: 'default', onclick: 'MRXX.closeModal()' }
+      ];
+      if (window.MRXX) MRXX.openModal({ tag: 'Agent 관리자뷰', title: agent.name, sub: '권한·MCP·호출·제한', html: MRXX.buildGrid(pairs) + MRXX.buildActions(actions) });
+    }
+
+    // 차트 렌더링
+    function renderCharts() {
+      renderToolCallChart();
+      renderErrorChart();
+      renderStatusChart();
+      renderWeeklyChart();
+      renderDeptChart();
+    }
+
+    // 주간 호출 추이 (사용자 요청: 차트 2개 추가)
+    function renderWeeklyChart() {
+      var div = document.getElementById('weeklyChart');
+      if (!div) return;
+      var chart = echarts.init(div);
+      chart.setOption({
+        tooltip: { trigger: 'axis', formatter: '{b}<br/>호출: <b>{c}건</b>' },
+        grid: { left: 56, right: 24, top: 30, bottom: 36 },
+        xAxis: { type: 'category', data: ['월','화','수','목','금','토','일'],
+          axisLine: { lineStyle: { color: '#c79bff' } },
+          axisLabel: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 } },
+        yAxis: { type: 'value', name: '건',
+          nameTextStyle: { color: '#9fb8db', fontSize: 12, fontWeight: 700 },
+          axisLabel: { color: '#9fb8db', fontSize: 12, fontWeight: 700, formatter: '{value}건' },
+          splitLine: { lineStyle: { color: 'rgba(199, 155, 255, 0.1)' } } },
+        series: [{
+          type: 'line', data: [428, 512, 596, 487, 543, 312, 215],
+          smooth: true, symbolSize: 9,
+          itemStyle: { color: '#c79bff' }, lineStyle: { color: '#c79bff', width: 3 },
+          areaStyle: { color: 'rgba(199, 155, 255, 0.2)' },
+          label: { show: true, position: 'top', color: '#fff', fontSize: 13, fontWeight: 800, formatter: '{c}건' }
+        }]
+      });
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    // 부서별 Agent 분포 (pie, legend 우측, 수치화)
+    function renderDeptChart() {
+      var div = document.getElementById('deptChart');
+      if (!div) return;
+      var chart = echarts.init(div);
+      chart.setOption({
+        tooltip: { trigger: 'item', formatter: '{b}<br/>Agent: <b>{c}개 ({d}%)</b>' },
+        legend: { orient: 'vertical', right: 8, top: 'middle',
+          textStyle: { color: '#eaf3ff', fontSize: 13, fontWeight: 700 },
+          itemWidth: 14, itemHeight: 10, itemGap: 12 },
+        series: [{
+          type: 'pie', radius: ['42%', '68%'], center: ['38%', '50%'],
+          avoidLabelOverlap: true,
+          data: [
+            { value: 6, name: '재무팀',   itemStyle: { color: '#c79bff' } },
+            { value: 5, name: '운영팀',   itemStyle: { color: '#7df0c8' } },
+            { value: 4, name: '리스크팀', itemStyle: { color: '#7ce5ff' } },
+            { value: 3, name: '감사팀',   itemStyle: { color: '#ffb877' } },
+            { value: 2, name: '기타',     itemStyle: { color: '#9fb8db' } }
+          ],
+          label: { show: true, color: '#fff', fontSize: 15, fontWeight: 800, formatter: '{c}개' },
+          labelLine: { length: 10, length2: 6 }
+        }]
+      });
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    // Tool Call 추세 (Line Chart)
+    function renderToolCallChart() {
+      const chartDiv = document.getElementById('toolCallChart');
+      if (!chartDiv) return;
+
+      const chart = echarts.init(chartDiv);
+
+      const names = lv2AdminData.agentRegistry.slice(0, 8).map(a => a.name);
+      const toolCalls = lv2AdminData.agentRegistry.slice(0, 8).map(a => a.toolCallCount);
+
+      const option = {
+        color: ['#c79bff'],
+        backgroundColor: 'transparent',
+        textStyle: { color: '#c8d8ef', fontFamily: 'Pretendard, sans-serif' },
+        tooltip: {
+          backgroundColor: 'rgba(6, 16, 28, 0.9)',
+          borderColor: '#c79bff',
+          textStyle: { color: '#eaf3ff' }
+        },
+        xAxis: {
+          type: 'category',
+          data: names,
+          axisLabel: { color: '#9fb8db', fontSize: 11 },
+          axisLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.2)' } }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#9fb8db', fontSize: 11 },
+          axisLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.2)' } },
+          splitLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.1)' } }
+        },
+        series: [{
+          data: toolCalls,
+          type: 'line',
+          smooth: true,
+          itemStyle: { color: '#c79bff' },
+          lineStyle: { color: '#c79bff', width: 2 },
+          areaStyle: { color: 'rgba(199, 155, 255, 0.15)' },
+          label: { show: false }
+        }]
+      };
+
+      chart.setOption(option);
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    // 에러 분포 (Bar Chart)
+    function renderErrorChart() {
+      const chartDiv = document.getElementById('errorChart');
+      if (!chartDiv) return;
+
+      const chart = echarts.init(chartDiv);
+
+      const names = lv2AdminData.agentRegistry.slice(0, 6).map(a => a.name);
+      const errors = lv2AdminData.agentRegistry.slice(0, 6).map(a => a.errorCount);
+
+      const option = {
+        color: ['#ff8aa3'],
+        backgroundColor: 'transparent',
+        textStyle: { color: '#c8d8ef', fontFamily: 'Pretendard, sans-serif' },
+        tooltip: {
+          backgroundColor: 'rgba(6, 16, 28, 0.9)',
+          borderColor: '#ff8aa3',
+          textStyle: { color: '#eaf3ff' }
+        },
+        xAxis: {
+          type: 'category',
+          data: names,
+          axisLabel: { color: '#9fb8db', fontSize: 11 },
+          axisLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.2)' } }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#9fb8db', fontSize: 11 },
+          axisLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.2)' } },
+          splitLine: { lineStyle: { color: 'rgba(139, 183, 231, 0.1)' } }
+        },
+        series: [{
+          data: errors,
+          type: 'bar',
+          itemStyle: { color: '#ff8aa3', borderRadius: [4, 4, 0, 0] },
+          label: { show: true, color: '#eaf3ff', fontSize: 11, fontWeight: 'bold' }
+        }]
+      };
+
+      chart.setOption(option);
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    // 상태별 분포 (Pie Chart)
+    function renderStatusChart() {
+      const chartDiv = document.getElementById('statusChart');
+      if (!chartDiv) return;
+
+      const chart = echarts.init(chartDiv);
+
+      const summary = lv2AdminData.agentRegistry.reduce((acc, a) => {
+        acc.active = (acc.active || 0) + (a.status === 'active' ? 1 : 0);
+        acc.inactive = (acc.inactive || 0) + (a.status === 'inactive' ? 1 : 0);
+        return acc;
+      }, {});
+
+      const option = {
+        color: ['#7ef0be', '#9fb8db'],
+        backgroundColor: 'transparent',
+        textStyle: { color: '#c8d8ef', fontFamily: 'Pretendard, sans-serif' },
+        tooltip: {
+          backgroundColor: 'rgba(6, 16, 28, 0.9)',
+          borderColor: '#c79bff',
+          textStyle: { color: '#eaf3ff' }
+        },
+        series: [{
+          type: 'pie',
+          radius: '60%',
+          data: [
+            { value: summary.active || 0, name: '활성' },
+            { value: summary.inactive || 0, name: '비활성' }
+          ],
+          itemStyle: { borderColor: 'rgba(6, 16, 28, 0.95)', borderWidth: 2 },
+          label: { color: '#eaf3ff', fontWeight: 'bold' }
+        }]
+      };
+
+      chart.setOption(option);
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    // View 전환
+    function switchView() {
+      const role = MRX.role.get();
+      if (role === 'user') {
+        window.location.href = 'user.html';
+      }
+    }
+
+    // 페이지 로드 시 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      MRX.role.set('admin');
+      loadData();
+    });
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

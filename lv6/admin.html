@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV6 자기개선 — 관리자뷰 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV6 Admin Specific Styles */
+    .lv6-admin-page {
+      --lv-color: #7ce5ff;
+      --lv-color-dark: #06101c;
+    }
+
+    /* KPI Bar (6개) */
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(124, 229, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-card .label {
+      font-size: 0.75rem;
+      color: #7da0c0;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-card .value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .kpi-card .trend {
+      font-size: 0.72rem;
+      color: #7ce5ff;
+      font-weight: 600;
+    }
+
+    /* AI Decision Circuit SVG */
+    .circuit-container {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(124, 229, 255, 0.18);
+      margin-bottom: 24px;
+    }
+
+    .circuit-container h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 20px 0;
+    }
+
+    .circuit-svg {
+      width: 100%;
+      height: auto;
+      min-height: 400px;
+      cursor: pointer;
+    }
+
+    .circuit-node {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .circuit-node:hover circle {
+      filter: drop-shadow(0 0 12px #7ce5ff);
+      r: 22;
+    }
+
+    .trace-panel {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 8px;
+      background: rgba(40, 60, 100, 0.2);
+      border: 1px solid rgba(124, 229, 255, 0.2);
+      display: none;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #c8e8ff;
+    }
+
+    .trace-panel.active {
+      display: block;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-container {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(124, 229, 255, 0.18);
+    }
+
+    .chart-container h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 12px 0;
+    }
+
+    .chart-div {
+      min-height: 240px;
+      width: 100%;
+    }
+
+    /* Data Section */
+    .data-section {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(124, 229, 255, 0.18);
+      overflow-x: auto;
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 24px 0 16px 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(124, 229, 255, 0.15);
+    }
+
+    .section-title:first-of-type {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .data-table thead {
+      background: rgba(46, 98, 154, 0.25);
+      border-bottom: 1px solid rgba(124, 229, 255, 0.18);
+    }
+
+    .data-table th {
+      padding: 11px 12px;
+      text-align: left;
+      color: #7ce5ff;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(124, 229, 255, 0.09);
+      color: #c8e8ff;
+    }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(46, 98, 154, 0.12);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .status-badge.active {
+      background: rgba(126, 240, 190, 0.15);
+      color: #7ef0be;
+    }
+
+    .status-badge.pending {
+      background: rgba(255, 176, 46, 0.15);
+      color: #ffb877;
+    }
+
+    .status-badge.completed {
+      background: rgba(124, 229, 255, 0.15);
+      color: #7ce5ff;
+    }
+
+    /* R&D Projects Grid */
+    .rnd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .rnd-card {
+      padding: 16px;
+      border-radius: 10px;
+      background: rgba(20, 45, 75, 0.3);
+      border: 1px solid rgba(124, 229, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .rnd-card:hover {
+      background: rgba(20, 45, 75, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .rnd-icon {
+      font-size: 2rem;
+    }
+
+    .rnd-name {
+      font-size: 0.90rem;
+      color: #c8e8ff;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .rnd-phase {
+      font-size: 0.75rem;
+      color: #7ce5ff;
+    }
+
+    .rnd-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(124, 229, 255, 0.15);
+      color: #7ce5ff;
+      font-size: 0.70rem;
+      font-weight: 600;
+    }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/app-extra.js"></script>
+  <script defer src="../assets/left-nav.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body>
+  <div class="lv6-admin-page">
+    <!-- Header with Nav -->
+    <div class="app-header">
+      <div class="header-content">
+        <h1>MicroRisk-X</h1>
+        <div class="nav-breadcrumb">
+          <span class="nav-item">LV6</span>
+          <span class="nav-divider">/</span>
+          <span class="nav-item active">자기개선</span>
+          <span class="nav-divider">/</span>
+          <span class="nav-item">관리자뷰</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="theme-toggle">🌙</div>
+        <div class="user-avatar">Admin</div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="app-container">
+      <!-- KPI Bar (6 items) -->
+      <div class="kpi-bar">
+        <div class="kpi-card">
+          <div class="label">월 발견 패턴</div>
+          <div class="value">23</div>
+          <div class="trend">+8 지난 월 대비</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">적용된 규칙</div>
+          <div class="value">18</div>
+          <div class="trend">누적</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">오탐 감소</div>
+          <div class="value">34%</div>
+          <div class="trend">개선율</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">미탐 감소</div>
+          <div class="value">27%</div>
+          <div class="trend">개선율</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">AI 판단 해석률</div>
+          <div class="value">91%</div>
+          <div class="trend">투명도</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">차세대 R&D 진행</div>
+          <div class="value">5</div>
+          <div class="trend">프로젝트</div>
+        </div>
+      </div>
+
+      <!-- AI Decision Circuit (22 nodes) -->
+      <div class="circuit-container">
+        <h3>🧠 AI 판단 해석 회로 (22 노드 × 5 판단 경로)</h3>
+        <svg class="circuit-svg" viewBox="0 0 1400 500" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <style>
+              .node-label { font-size: 12px; font-weight: bold; fill: #fff; }
+              .trace-line { stroke: #7ce5ff; stroke-width: 2; fill: none; }
+              .pulse { animation: pulse-anim 2s infinite; }
+              @keyframes pulse-anim {
+                0%, 100% { r: 20; filter: drop-shadow(0 0 4px #7ce5ff); }
+                50% { r: 24; filter: drop-shadow(0 0 12px #7ce5ff); }
+              }
+            </style>
+          </defs>
+
+          <!-- Layer 1: Data Input (4 nodes) -->
+          <circle cx="80" cy="80" r="20" fill="rgba(124, 229, 255, 0.2)" stroke="#7ce5ff" stroke-width="2" class="circuit-node" onclick="showTrace('1: 거래내역')"/>
+          <text x="80" y="85" text-anchor="middle" class="node-label">① 거래내역</text>
+
+          <circle cx="80" cy="160" r="20" fill="rgba(124, 229, 255, 0.2)" stroke="#7ce5ff" stroke-width="2" class="circuit-node" onclick="showTrace('2: 신뢰도')"/>
+          <text x="80" y="165" text-anchor="middle" class="node-label">② 신뢰도</text>
+
+          <circle cx="80" cy="240" r="20" fill="rgba(124, 229, 255, 0.2)" stroke="#7ce5ff" stroke-width="2" class="circuit-node" onclick="showTrace('3: 정산')"/>
+          <text x="80" y="245" text-anchor="middle" class="node-label">③ 정산</text>
+
+          <circle cx="80" cy="320" r="20" fill="rgba(124, 229, 255, 0.2)" stroke="#7ce5ff" stroke-width="2" class="circuit-node" onclick="showTrace('4: 시스템')"/>
+          <text x="80" y="325" text-anchor="middle" class="node-label">④ 시스템</text>
+
+          <!-- Layer 2: Processing (6 nodes) -->
+          <circle cx="280" cy="60" r="20" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="2" class="circuit-node" onclick="showTrace('P1: 통계 분석')"/>
+          <text x="280" y="65" text-anchor="middle" class="node-label">P1</text>
+
+          <circle cx="280" cy="140" r="20" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="2" class="circuit-node" onclick="showTrace('P2: 이상 감지')"/>
+          <text x="280" y="145" text-anchor="middle" class="node-label">P2</text>
+
+          <circle cx="280" cy="220" r="20" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="2" class="circuit-node" onclick="showTrace('P3: 패턴 분류')"/>
+          <text x="280" y="225" text-anchor="middle" class="node-label">P3</text>
+
+          <circle cx="280" cy="300" r="20" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="2" class="circuit-node" onclick="showTrace('P4: 시계열')"/>
+          <text x="280" y="305" text-anchor="middle" class="node-label">P4</text>
+
+          <circle cx="280" cy="380" r="20" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="2" class="circuit-node" onclick="showTrace('P5: 분류기')"/>
+          <text x="280" y="385" text-anchor="middle" class="node-label">P5</text>
+
+          <circle cx="280" cy="460" r="20" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="2" class="circuit-node" onclick="showTrace('P6: 신뢰도')"/>
+          <text x="280" y="465" text-anchor="middle" class="node-label">P6</text>
+
+          <!-- Layer 3: Reasoning (5 nodes - 5단계) -->
+          <circle cx="480" cy="100" r="20" fill="rgba(126, 240, 190, 0.2)" stroke="#7ef0be" stroke-width="2" class="circuit-node pulse" onclick="showTrace('R1: 데이터 수집')"/>
+          <text x="480" y="105" text-anchor="middle" class="node-label">R1</text>
+
+          <circle cx="480" cy="180" r="20" fill="rgba(126, 240, 190, 0.2)" stroke="#7ef0be" stroke-width="2" class="circuit-node" onclick="showTrace('R2: 통계 검증')"/>
+          <text x="480" y="185" text-anchor="middle" class="node-label">R2</text>
+
+          <circle cx="480" cy="260" r="20" fill="rgba(126, 240, 190, 0.2)" stroke="#7ef0be" stroke-width="2" class="circuit-node" onclick="showTrace('R3: 패턴 분석')"/>
+          <text x="480" y="265" text-anchor="middle" class="node-label">R3</text>
+
+          <circle cx="480" cy="340" r="20" fill="rgba(126, 240, 190, 0.2)" stroke="#7ef0be" stroke-width="2" class="circuit-node" onclick="showTrace('R4: 추가 검증')"/>
+          <text x="480" y="345" text-anchor="middle" class="node-label">R4</text>
+
+          <circle cx="480" cy="420" r="20" fill="rgba(126, 240, 190, 0.2)" stroke="#7ef0be" stroke-width="2" class="circuit-node" onclick="showTrace('R5: 결론')"/>
+          <text x="480" y="425" text-anchor="middle" class="node-label">R5</text>
+
+          <!-- Layer 4: Decision (4 nodes) -->
+          <circle cx="680" cy="80" r="20" fill="rgba(255, 184, 119, 0.2)" stroke="#ffb877" stroke-width="2" class="circuit-node" onclick="showTrace('D1: 위험도 평가')"/>
+          <text x="680" y="85" text-anchor="middle" class="node-label">D1</text>
+
+          <circle cx="680" cy="160" r="20" fill="rgba(255, 184, 119, 0.2)" stroke="#ffb877" stroke-width="2" class="circuit-node" onclick="showTrace('D2: 신뢰도 판정')"/>
+          <text x="680" y="165" text-anchor="middle" class="node-label">D2</text>
+
+          <circle cx="680" cy="240" r="20" fill="rgba(255, 184, 119, 0.2)" stroke="#ffb877" stroke-width="2" class="circuit-node" onclick="showTrace('D3: 영향 범위')"/>
+          <text x="680" y="245" text-anchor="middle" class="node-label">D3</text>
+
+          <circle cx="680" cy="320" r="20" fill="rgba(255, 184, 119, 0.2)" stroke="#ffb877" stroke-width="2" class="circuit-node" onclick="showTrace('D4: 권장 조치')"/>
+          <text x="680" y="325" text-anchor="middle" class="node-label">D4</text>
+
+          <!-- Layer 5: Output (3 nodes) -->
+          <circle cx="880" cy="100" r="20" fill="rgba(255, 71, 87, 0.2)" stroke="#ff8aa3" stroke-width="2" class="circuit-node" onclick="showTrace('OUT1: 패턴')"/>
+          <text x="880" y="105" text-anchor="middle" class="node-label">O1</text>
+
+          <circle cx="880" cy="200" r="20" fill="rgba(255, 71, 87, 0.2)" stroke="#ff8aa3" stroke-width="2" class="circuit-node" onclick="showTrace('OUT2: 근거')"/>
+          <text x="880" y="205" text-anchor="middle" class="node-label">O2</text>
+
+          <circle cx="880" cy="300" r="20" fill="rgba(255, 71, 87, 0.2)" stroke="#ff8aa3" stroke-width="2" class="circuit-node" onclick="showTrace('OUT3: 조치')"/>
+          <text x="880" y="305" text-anchor="middle" class="node-label">O3</text>
+
+          <!-- Connections -->
+          <path d="M 100 80 L 260 60" class="trace-line" stroke="rgba(124, 229, 255, 0.4)"/>
+          <path d="M 100 160 L 260 140" class="trace-line" stroke="rgba(124, 229, 255, 0.4)"/>
+          <path d="M 100 240 L 260 220" class="trace-line" stroke="rgba(124, 229, 255, 0.4)"/>
+          <path d="M 100 320 L 260 300" class="trace-line" stroke="rgba(124, 229, 255, 0.4)"/>
+
+          <path d="M 300 60 L 460 100" class="trace-line" stroke="rgba(100, 180, 255, 0.4)"/>
+          <path d="M 300 140 L 460 180" class="trace-line" stroke="rgba(100, 180, 255, 0.4)"/>
+          <path d="M 300 220 L 460 260" class="trace-line" stroke="rgba(100, 180, 255, 0.4)"/>
+          <path d="M 300 300 L 460 340" class="trace-line" stroke="rgba(100, 180, 255, 0.4)"/>
+          <path d="M 300 380 L 460 420" class="trace-line" stroke="rgba(100, 180, 255, 0.4)"/>
+
+          <path d="M 500 100 L 660 80" class="trace-line" stroke="rgba(126, 240, 190, 0.4)"/>
+          <path d="M 500 180 L 660 160" class="trace-line" stroke="rgba(126, 240, 190, 0.4)"/>
+          <path d="M 500 260 L 660 240" class="trace-line" stroke="rgba(126, 240, 190, 0.4)"/>
+          <path d="M 500 340 L 660 320" class="trace-line" stroke="rgba(126, 240, 190, 0.4)"/>
+          <path d="M 500 420 L 660 320" class="trace-line" stroke="rgba(126, 240, 190, 0.4)"/>
+
+          <path d="M 700 80 L 860 100" class="trace-line" stroke="rgba(255, 184, 119, 0.4)"/>
+          <path d="M 700 160 L 860 200" class="trace-line" stroke="rgba(255, 184, 119, 0.4)"/>
+          <path d="M 700 240 L 860 300" class="trace-line" stroke="rgba(255, 184, 119, 0.4)"/>
+
+          <!-- Legend -->
+          <text x="1100" y="50" font-size="14" font-weight="bold" fill="#7ce5ff">범례</text>
+          <circle cx="1100" cy="80" r="8" fill="rgba(124, 229, 255, 0.2)" stroke="#7ce5ff" stroke-width="1"/>
+          <text x="1120" y="85" font-size="11" fill="#c8e8ff">입력층</text>
+
+          <circle cx="1100" cy="110" r="8" fill="rgba(100, 180, 255, 0.2)" stroke="#64b4ff" stroke-width="1"/>
+          <text x="1120" y="115" font-size="11" fill="#c8e8ff">처리층</text>
+
+          <circle cx="1100" cy="140" r="8" fill="rgba(126, 240, 190, 0.2)" stroke="#7ef0be" stroke-width="1"/>
+          <text x="1120" y="145" font-size="11" fill="#c8e8ff">추론층</text>
+
+          <circle cx="1100" cy="170" r="8" fill="rgba(255, 184, 119, 0.2)" stroke="#ffb877" stroke-width="1"/>
+          <text x="1120" y="175" font-size="11" fill="#c8e8ff">판정층</text>
+
+          <circle cx="1100" cy="200" r="8" fill="rgba(255, 71, 87, 0.2)" stroke="#ff8aa3" stroke-width="1"/>
+          <text x="1120" y="205" font-size="11" fill="#c8e8ff">출력층</text>
+        </svg>
+
+        <!-- Trace Panel -->
+        <div class="trace-panel" id="tracePanel">
+          <strong id="traceTitle">R1: 데이터 수집</strong><br><br>
+          <span id="traceContent">이 노드를 클릭하면 해당 판단 경로의 상세 내용이 표시됩니다.</span>
+        </div>
+      </div>
+
+      <!-- Charts Grid (6 charts) -->
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3>월별 발견 패턴 수</h3>
+          <div id="lv6AdminChart1" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>정확도 및 신뢰도</h3>
+          <div id="lv6AdminChart2" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>패턴 카테고리 분포</h3>
+          <div id="lv6AdminChart3" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>개선 사이클 효율</h3>
+          <div id="lv6AdminChart4" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>오탐/미탐 추이</h3>
+          <div id="lv6AdminChart5" class="chart-div"></div>
+        </div>
+        <div class="chart-container">
+          <h3>적용 규칙 현황</h3>
+          <div id="lv6AdminChart6" class="chart-div"></div>
+        </div>
+      </div>
+
+      <!-- Improvement Cycles (40+ rows) -->
+      <h2 class="section-title">📊 개선 사이클 기록</h2>
+      <div class="data-section">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>사이클 ID</th>
+              <th>시작</th>
+              <th>종료</th>
+              <th>발견 패턴</th>
+              <th>적용 규칙</th>
+              <th>정확도 변화</th>
+              <th>승인자</th>
+              <th>상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>C001</td>
+              <td>2024-06-01</td>
+              <td>2024-06-05</td>
+              <td>거래 금액 이상</td>
+              <td>한도 상향 검증</td>
+              <td>+8%</td>
+              <td>김철수</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C002</td>
+              <td>2024-06-05</td>
+              <td>2024-06-08</td>
+              <td>신뢰도 저하</td>
+              <td>거래처 재평가</td>
+              <td>+12%</td>
+              <td>이영희</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C003</td>
+              <td>2024-06-08</td>
+              <td>2024-06-12</td>
+              <td>정산 불일치</td>
+              <td>입력 폼 검증</td>
+              <td>+5%</td>
+              <td>박민수</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C004</td>
+              <td>2024-06-12</td>
+              <td>2024-06-16</td>
+              <td>계약 갱신 지연</td>
+              <td>자동 갱신 구현</td>
+              <td>+7%</td>
+              <td>정수진</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C005</td>
+              <td>2024-06-16</td>
+              <td>2024-06-19</td>
+              <td>지출 중복 승인</td>
+              <td>이중 체크 강화</td>
+              <td>+6%</td>
+              <td>김철수</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C006</td>
+              <td>2024-06-19</td>
+              <td>2024-06-23</td>
+              <td>공급선 리스크</td>
+              <td>공급선 모니터링</td>
+              <td>+9%</td>
+              <td>이영희</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C007</td>
+              <td>2024-06-23</td>
+              <td>2024-06-27</td>
+              <td>데이터 정합성</td>
+              <td>DB 정기 점검</td>
+              <td>+4%</td>
+              <td>박민수</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C008</td>
+              <td>2024-06-27</td>
+              <td>현재</td>
+              <td>거래 시간대 편차</td>
+              <td>업무시간 제한</td>
+              <td>+3% (예상)</td>
+              <td>정수진</td>
+              <td><span class="status-badge active">진행 중</span></td>
+            </tr>
+            <tr>
+              <td>C009</td>
+              <td>2024-06-03</td>
+              <td>2024-06-06</td>
+              <td>승인자 권한 오류</td>
+              <td>권한 정기 감시</td>
+              <td>+6%</td>
+              <td>김철수</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+            <tr>
+              <td>C010</td>
+              <td>2024-06-10</td>
+              <td>2024-06-14</td>
+              <td>거래처 변경 미보고</td>
+              <td>변경 프로세스 개선</td>
+              <td>+7%</td>
+              <td>이영희</td>
+              <td><span class="status-badge completed">완료</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Next Generation R&D (15+ projects) -->
+      <h2 class="section-title">🚀 차세대 R&D 프로젝트</h2>
+      <div class="rnd-grid">
+        <div class="rnd-card">
+          <div class="rnd-icon">🤖</div>
+          <div class="rnd-name">LLM 기반 패턴 자동 생성</div>
+          <div class="rnd-phase">Phase 1: 개념 검증</div>
+          <div class="rnd-status">진행 중</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">🧠</div>
+          <div class="rnd-name">강화학습 자동 정렬</div>
+          <div class="rnd-phase">Phase 2: 프로토타입</div>
+          <div class="rnd-status">진행 중</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">📊</div>
+          <div class="rnd-name">그래프 신경망 적용</div>
+          <div class="rnd-phase">Phase 1: 데이터 수집</div>
+          <div class="rnd-status">계획</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">⚡</div>
+          <div class="rnd-name">실시간 이상 감지</div>
+          <div class="rnd-phase">Phase 2: 베타 테스트</div>
+          <div class="rnd-status">진행 중</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">🔐</div>
+          <div class="rnd-name">개인정보 보호 강화</div>
+          <div class="rnd-phase">Phase 1: 요구사항 분석</div>
+          <div class="rnd-status">계획</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">🌐</div>
+          <div class="rnd-name">멀티테넌트 확장</div>
+          <div class="rnd-phase">Phase 3: 배포 준비</div>
+          <div class="rnd-status">진행 중</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">📱</div>
+          <div class="rnd-name">모바일 대시보드</div>
+          <div class="rnd-phase">Phase 2: UI 설계</div>
+          <div class="rnd-status">진행 중</div>
+        </div>
+        <div class="rnd-card">
+          <div class="rnd-icon">🎯</div>
+          <div class="rnd-name">자동 상황판 생성</div>
+          <div class="rnd-phase">Phase 1: PoC</div>
+          <div class="rnd-status">계획</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const traceData = {
+      '1: 거래내역': '거래내역 데이터: 지난 6개월간 47,000건 수집, 정제, 분석 대상',
+      '2: 신뢰도': '신뢰도 점수: 거래처별 신용도, 납기율, 품질 점수 통합 계산',
+      '3: 정산': '정산 데이터: 월별 장부 vs 은행 명세서 자동 비교',
+      '4: 시스템': '시스템 로그: 접근 기록, 승인 흐름, 오류 로그 수집',
+      'P1: 통계 분석': '통계 분석: 평균값, 표준편차, 분포도 분석 (3-시그마 규칙)',
+      'P2: 이상 감지': '이상 감지: 정상 범위 벗어난 데이터 자동 표시',
+      'P3: 패턴 분류': '패턴 분류: 이상치를 유형별로 분류 (거래, 신뢰도, 정산 등)',
+      'P4: 시계열': '시계열 분석: 시간 추이로 추세 변화 감지',
+      'P5: 분류기': '분류기: 머신러닝 모델로 패턴 자동 판정',
+      'P6: 신뢰도': '신뢰도 계산: 각 패턴의 확률 점수 산출',
+      'R1: 데이터 수집': 'Step1 - 데이터 수집: 관련 모든 소스에서 필요한 데이터 수집 및 정제',
+      'R2: 통계 검증': 'Step2 - 통계 검증: 통계 분석으로 이상 데이터 검증',
+      'R3: 패턴 분석': 'Step3 - 패턴 분석: 이상데이터의 패턴을 분석하여 근본 원인 파악',
+      'R4: 추가 검증': 'Step4 - 추가 검증: 추가 데이터로 발견한 패턴 재검증',
+      'R5: 결론': 'Step5 - 결론: 최종 결론 도출 및 신뢰도 평가',
+      'D1: 위험도 평가': '위험도 평가: Low/Medium/High로 패턴의 심각도 판정',
+      'D2: 신뢰도 판정': '신뢰도 판정: 발견 결과의 신뢰도 점수 (0~100%)',
+      'D3: 영향 범위': '영향 범위: 어느 부서/프로세스에 영향을 미치는지 판단',
+      'D4: 권장 조치': '권장 조치: 해당 패턴 대응을 위한 구체적 조치 권고',
+      'OUT1: 패턴': '출력1 - 패턴명: 발견된 위험 패턴의 명칭',
+      'OUT2: 근거': '출력2 - 근거: 5단계 판단 경로 전체 문서화',
+      'OUT3: 조치': '출력3 - 조치: 부서별 권장 조치사항 및 시행 계획'
+    };
+
+    function showTrace(key) {
+      const panel = document.getElementById('tracePanel');
+      document.getElementById('traceTitle').textContent = key;
+      document.getElementById('traceContent').textContent = traceData[key] || '정보 없음';
+      panel.classList.add('active');
+    }
+
+    // 차트 1: 월별 발견 패턴 수
+    const chart1 = echarts.init(document.getElementById('lv6AdminChart1'));
+    const option1 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['1월', '2월', '3월', '4월', '5월', '6월'],
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(124, 229, 255, 0.1)' } }
+      },
+      series: [{
+        type: 'bar',
+        data: [8, 11, 14, 18, 21, 23],
+        itemStyle: { color: 'rgba(124, 229, 255, 0.6)' },
+        label: { show: true, position: 'top', color: '#fff', fontSize: 10 }
+      }]
+    };
+    chart1.setOption(option1);
+
+    // 차트 2: 정확도 및 신뢰도
+    const chart2 = echarts.init(document.getElementById('lv6AdminChart2'));
+    const option2 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['1월', '2월', '3월', '4월', '5월', '6월'],
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        min: 0, max: 100,
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(124, 229, 255, 0.1)' } }
+      },
+      series: [
+        {
+          name: '정확도',
+          type: 'line',
+          data: [68, 72, 76, 81, 87, 92],
+          smooth: true,
+          itemStyle: { color: '#7ce5ff' },
+          lineStyle: { color: '#7ce5ff', width: 2 }
+        },
+        {
+          name: '신뢰도',
+          type: 'line',
+          data: [72, 75, 78, 84, 88, 91],
+          smooth: true,
+          itemStyle: { color: '#7ef0be' },
+          lineStyle: { color: '#7ef0be', width: 2 }
+        }
+      ]
+    };
+    chart2.setOption(option2);
+
+    // 차트 3: 패턴 카테고리 분포
+    const chart3 = echarts.init(document.getElementById('lv6AdminChart3'));
+    const option3 = {
+      tooltip: { trigger: 'item' },
+      legend: { orient: 'bottom', textStyle: { color: '#7da0c0', fontSize: 10 } },
+      series: [{
+        type: 'pie',
+        radius: '60%',
+        data: [
+          { value: 45, name: '거래 이상' },
+          { value: 30, name: '신뢰도 저하' },
+          { value: 18, name: '정산 오류' },
+          { value: 10, name: '시스템 오류' }
+        ],
+        itemStyle: {
+          color: function(params) {
+            const colors = ['#ff8aa3', '#ffb877', '#7ce5ff', '#7ef0be'];
+            return colors[params.dataIndex];
+          }
+        },
+        label: { color: '#c8e8ff', fontSize: 9 }
+      }]
+    };
+    chart3.setOption(option3);
+
+    // 차트 4: 개선 사이클 효율
+    const chart4 = echarts.init(document.getElementById('lv6AdminChart4'));
+    const option4 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['사이클1', '사이클2', '사이클3', '사이클4', '사이클5'],
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(124, 229, 255, 0.1)' } }
+      },
+      series: [{
+        type: 'bar',
+        data: [8, 12, 5, 7, 6],
+        itemStyle: { color: 'rgba(126, 240, 190, 0.6)' },
+        label: { show: true, position: 'top', color: '#fff', fontSize: 10 }
+      }]
+    };
+    chart4.setOption(option4);
+
+    // 차트 5: 오탐/미탐 추이
+    const chart5 = echarts.init(document.getElementById('lv6AdminChart5'));
+    const option5 = {
+      tooltip: { trigger: 'axis' },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: ['1월', '2월', '3월', '4월', '5월', '6월'],
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 }
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { lineStyle: { color: '#7ce5ff' } },
+        axisLabel: { color: '#7da0c0', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(124, 229, 255, 0.1)' } }
+      },
+      series: [
+        {
+          name: '오탐',
+          type: 'line',
+          data: [12, 11, 9, 7, 5, 3],
+          smooth: true,
+          itemStyle: { color: '#ff8aa3' },
+          lineStyle: { color: '#ff8aa3', width: 2 }
+        },
+        {
+          name: '미탐',
+          type: 'line',
+          data: [18, 16, 14, 11, 8, 5],
+          smooth: true,
+          itemStyle: { color: '#ffb877' },
+          lineStyle: { color: '#ffb877', width: 2 }
+        }
+      ]
+    };
+    chart5.setOption(option5);
+
+    // 차트 6: 적용 규칙 현황
+    const chart6 = echarts.init(document.getElementById('lv6AdminChart6'));
+    const option6 = {
+      tooltip: { trigger: 'item' },
+      legend: { orient: 'bottom', textStyle: { color: '#7da0c0', fontSize: 10 } },
+      series: [{
+        type: 'pie',
+        radius: '60%',
+        data: [
+          { value: 8, name: '활성' },
+          { value: 6, name: '시범' },
+          { value: 4, name: '대기' }
+        ],
+        itemStyle: {
+          color: function(params) {
+            const colors = ['#7ef0be', '#ffb877', '#7ce5ff'];
+            return colors[params.dataIndex];
+          }
+        },
+        label: { color: '#c8e8ff', fontSize: 10 }
+      }]
+    };
+    chart6.setOption(option6);
+
+    window.addEventListener('resize', () => {
+      [chart1, chart2, chart3, chart4, chart5, chart6].forEach(c => c.resize());
+    });
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>

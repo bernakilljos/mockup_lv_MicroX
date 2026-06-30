@@ -1,0 +1,171 @@
+{
+  "metadata": {
+    "lv": 5,
+    "persona": "user",
+    "title": "양자 최적화 — 사용자뷰",
+    "description": "양자 최적화 결과 미리보기·내 작업 큐 확인",
+    "lastUpdate": "2026-06-09T14:30:00+09:00"
+  },
+  "quboJobSummary": {
+    "waiting": 2,
+    "processing": 3,
+    "completed": 5,
+    "failed": 0,
+    "totalJobs": 10
+  },
+  "myOptimizationJobs": [
+    {
+      "id": "QUBO-001",
+      "name": "부정거래 조합 최적화",
+      "description": "이상거래 위험 조합 식별",
+      "variables": 128,
+      "constraints": 45,
+      "status": "completed",
+      "submittedDate": "2026-06-08T10:30:00+09:00",
+      "completedDate": "2026-06-09T14:20:00+09:00",
+      "runTime": "28시간 50분",
+      "topResult": "거래처 A, B, C 조합 위험도 72%",
+      "bestEnergy": -2847.5,
+      "iterations": 12500
+    },
+    {
+      "id": "QUBO-002",
+      "name": "자원 할당 최적화",
+      "description": "감시 인력 배치 최적화",
+      "variables": 256,
+      "constraints": 78,
+      "status": "processing",
+      "submittedDate": "2026-06-09T11:00:00+09:00",
+      "progress": "68%",
+      "estimatedCompletion": "2026-06-09T15:30:00+09:00",
+      "currentEnergy": -3421.2,
+      "iterations": 8750
+    },
+    {
+      "id": "QUBO-003",
+      "name": "현장 안전 규칙 최적화",
+      "description": "위험 구역별 우선순위 결정",
+      "variables": 64,
+      "constraints": 22,
+      "status": "processing",
+      "submittedDate": "2026-06-09T12:30:00+09:00",
+      "progress": "42%",
+      "estimatedCompletion": "2026-06-09T16:45:00+09:00",
+      "currentEnergy": -1658.3,
+      "iterations": 5250
+    },
+    {
+      "id": "QUBO-004",
+      "name": "포트폴리오 분산 최적화",
+      "description": "위험 자산 할당 조정",
+      "variables": 192,
+      "constraints": 56,
+      "status": "processing",
+      "submittedDate": "2026-06-09T13:15:00+09:00",
+      "progress": "25%",
+      "estimatedCompletion": "2026-06-10T09:00:00+09:00",
+      "currentEnergy": -2105.7,
+      "iterations": 3125
+    },
+    {
+      "id": "QUBO-005",
+      "name": "공급망 경로 최적화",
+      "description": "고위험 거래처 네트워크 분석",
+      "variables": 340,
+      "constraints": 95,
+      "status": "waiting",
+      "submittedDate": "2026-06-09T14:05:00+09:00",
+      "queuePosition": 5,
+      "estimatedStartTime": "2026-06-10T14:30:00+09:00",
+      "estimatedDuration": "36시간"
+    },
+    {
+      "id": "QUBO-006",
+      "name": "결재선 위험 검사",
+      "description": "결재 프로세스 이상 패턴",
+      "variables": 88,
+      "constraints": 31,
+      "status": "waiting",
+      "submittedDate": "2026-06-09T14:15:00+09:00",
+      "queuePosition": 6,
+      "estimatedStartTime": "2026-06-11T06:00:00+09:00"
+    },
+    {
+      "id": "QUBO-007",
+      "name": "거래처 신용 조합 분석",
+      "description": "연쇄 신용 위험 추적",
+      "variables": 156,
+      "constraints": 42,
+      "status": "completed",
+      "submittedDate": "2026-06-08T15:00:00+09:00",
+      "completedDate": "2026-06-09T10:30:00+09:00",
+      "runTime": "19시간 30분",
+      "topResult": "상위 3개 거래처 네트워크 위험도 65%"
+    },
+    {
+      "id": "QUBO-008",
+      "name": "법인카드 사용 패턴",
+      "description": "비정상 카드 사용 조합",
+      "variables": 112,
+      "constraints": 38,
+      "status": "completed",
+      "submittedDate": "2026-06-08T09:45:00+09:00",
+      "completedDate": "2026-06-08T21:15:00+09:00",
+      "runTime": "11시간 30분",
+      "topResult": "고위험 카드-상인 조합 4개 감지"
+    },
+    {
+      "id": "QUBO-009",
+      "name": "마진율 이상 감지",
+      "description": "판매 및 수익률 변칙",
+      "variables": 76,
+      "constraints": 20,
+      "status": "completed",
+      "submittedDate": "2026-06-07T16:30:00+09:00",
+      "completedDate": "2026-06-08T08:45:00+09:00",
+      "runTime": "16시간 15분",
+      "topResult": "7개 제품군 마진율 급락 신호"
+    },
+    {
+      "id": "QUBO-010",
+      "name": "감사 대상 선정",
+      "description": "감사 효율성 최대화",
+      "variables": 224,
+      "constraints": 68,
+      "status": "completed",
+      "submittedDate": "2026-06-07T10:00:00+09:00",
+      "completedDate": "2026-06-07T18:30:00+09:00",
+      "runTime": "8시간 30분",
+      "topResult": "상위 80개 거래 감사로 95% 위험 커버"
+    }
+  ],
+  "recentResultHighlight": {
+    "jobId": "QUBO-001",
+    "jobName": "부정거래 조합 최적화",
+    "topCombination": "거래처 A(2M), 거래처 B(1.5M), 거래처 C(800K)",
+    "totalAmount": "4.3M원",
+    "riskScore": "72/100",
+    "recommendation": "이 3개 거래처 조합이 가장 높은 위험도 — 우선 감시 필요",
+    "completionDate": "2026-06-09T14:20:00+09:00",
+    "insights": [
+      {
+        "insight": "모두 신규 등록 거래처",
+        "weight": "High"
+      },
+      {
+        "insight": "결재 권한 분산 패턴",
+        "weight": "High"
+      },
+      {
+        "insight": "해외 송금 채널 사용",
+        "weight": "Medium"
+      }
+    ]
+  },
+  "quantumClusterStatus": {
+    "qubitsAvailable": 128,
+    "temperature": "18mK",
+    "decoherence": "2.3μs",
+    "nextMaintenance": "2026-06-15"
+  }
+}

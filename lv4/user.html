@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko" style="zoom: 0.9">
+<head>
+<script>
+/* file:// CORS fallback (head 최상단 inline — defer/async 보다 먼저) */
+(function(){
+  var orig = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function(url, opts){
+    try {
+      var key = typeof url === 'string' ? url : (url && url.url) || '';
+      if (typeof key === 'string' && /\.json(\?|$)/.test(key)) {
+        var inline = document.querySelector('script[type="application/json"][data-src="' + key + '"]');
+        if (!inline) {
+          var base = key.split('?')[0].split('/').pop();
+          inline = document.querySelector('script[type="application/json"][data-src$="/' + base + '"]');
+        }
+        if (inline) {
+          return Promise.resolve(new Response(inline.textContent || '{}', {status:200, headers:{'Content-Type':'application/json; charset=utf-8'}}));
+        }
+        if (location.protocol === 'file:') {
+          return new Promise(function(res){
+            try {
+              var x = new XMLHttpRequest(); x.open('GET', key, true);
+              x.onload = function(){ res(new Response(x.responseText || '{}', {status: x.status >= 400 ? 200 : (x.status||200)})); };
+              x.onerror = function(){ res(new Response('{}', {status:200})); };
+              x.send();
+            } catch(e){ res(new Response('{}', {status:200})); }
+          });
+        }
+      }
+    } catch(e){}
+    return orig ? orig(url, opts) : Promise.reject(new Error('no fetch'));
+  };
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LV4 리스크 트윈 · 사용자뷰 | MicroRisk-X</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="../assets/app.css">
+  <script src="../assets/echarts.min.js"></script>
+  <script src="../assets/app.js"></script>
+  <style>
+    /* LV4 색상 — 주황 #ffb877 */
+    .lv4-user-page {
+      --lv-color: #ffb877;
+      --lv-color-dark: #ea580c;
+      --lv-color-light: #ffd4a8;
+    }
+
+    /* 상단 신호 카드 */
+    .signal-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .signal-card {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(20, 45, 75, 0.4);
+      border: 1px solid rgba(255, 184, 119, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .signal-card .label {
+      font-size: 0.78rem;
+      color: #9fb8db;
+      font-weight: 600;
+    }
+
+    .signal-card .value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #ffb877;
+    }
+
+    .signal-card .sub {
+      font-size: 0.74rem;
+      color: #7ce5ff;
+    }
+
+    /* 시나리오 카드 */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .scenario-card {
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(255, 184, 119, 0.2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .scenario-card:hover {
+      border-color: rgba(255, 184, 119, 0.5);
+      background: rgba(14, 29, 49, 0.9);
+      transform: translateY(-2px);
+    }
+
+    .scenario-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .scenario-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: #9fb8db;
+      margin-bottom: 10px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      width: fit-content;
+    }
+
+    .status-badge.completed {
+      background: rgba(126, 240, 190, 0.15);
+      color: #7ef0be;
+    }
+
+    .status-badge.running {
+      background: rgba(255, 184, 119, 0.15);
+      color: #ffb877;
+    }
+
+    .scenario-result {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 184, 119, 0.1);
+      font-size: 0.95rem;
+      color: #ffb877;
+      font-weight: 700;
+    }
+
+    /* What-if 섹션 */
+    .whatif-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(255, 184, 119, 0.2);
+      margin-bottom: 24px;
+    }
+
+    .whatif-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 16px 0;
+    }
+
+    .whatif-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #eaf3ff;
+    }
+
+    .control-group input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 184, 119, 0.2);
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .control-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffb877;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(255, 184, 119, 0.5);
+    }
+
+    .control-group input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffb877;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 0 8px rgba(255, 184, 119, 0.5);
+    }
+
+    .value-display {
+      font-size: 0.95rem;
+      color: #ffb877;
+      font-weight: 700;
+    }
+
+    /* 차트 섹션 */
+    .chart-section {
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(255, 184, 119, 0.2);
+      margin-bottom: 24px;
+    }
+
+    .chart-section h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #eaf3ff;
+      margin: 0 0 16px 0;
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 300px;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* 비교 패널 */
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .comparison-item {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(14, 29, 49, 0.72);
+      border: 1px solid rgba(255, 184, 119, 0.2);
+    }
+
+    .comparison-item .title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffb877;
+      margin-bottom: 12px;
+    }
+
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 0.85rem;
+      color: #c8d8ef;
+      border-bottom: 1px solid rgba(255, 184, 119, 0.08);
+    }
+
+    .data-label {
+      color: #9fb8db;
+      font-weight: 500;
+    }
+
+    .data-value {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* 버튼 */
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d97706, #ea580c);
+      color: #fff;
+      border: 1px solid rgba(255, 184, 119, 0.4);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 16px rgba(255, 184, 119, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 184, 119, 0.1);
+      color: #ffb877;
+      border: 1px solid rgba(255, 184, 119, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 184, 119, 0.15);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    /* 모달 */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+    }
+
+    .modal.show {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: rgba(6, 16, 28, 0.95);
+      border: 1px solid rgba(255, 184, 119, 0.3);
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 700px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 184, 119, 0.2);
+    }
+
+    .modal-header h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffb877;
+      margin: 0;
+    }
+
+    .modal-close {
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #ffb877;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    @media (max-width: 768px) {
+      .scenario-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+      .comparison-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  
+    /* [v9-force-all] 모든 텍스트 가독성 강제 (페이지 자체 inline override) */
+    body, body * { color: inherit; }
+    .kpi-label, .stat-label, .card-label, .metric-label, .label, [class*="-label"] { color: #cfdcec !important; font-weight: 600 !important; opacity: 1 !important; }
+    .kpi-value, .stat-value, .card-value, .metric-value, .value, [class*="-value"] { color: #ffffff !important; font-weight: 800 !important; opacity: 1 !important; }
+    .kpi-sub, .stat-sub, .sub, .delta, .kpi-trend { color: #9fb8db !important; opacity: 1 !important; }
+    .page-title, .section-title, h1, h2, h3, h4 { color: #eaf3ff !important; opacity: 1 !important; }
+    .subtitle, .description, .desc, .caption, p { color: #c8d8ef !important; opacity: 1 !important; }
+    .text-muted, .muted, .dim, .hint { color: #b8c7e3 !important; opacity: 1 !important; }
+    td, th, table * { color: #dbeaff !important; opacity: 1 !important; }
+    thead th { color: #7ce5ff !important; font-weight: 700 !important; }
+    /* 카드 안 텍스트 일괄 */
+    .card *, .stat-card *, .kpi-card *, .dashboard-card *, [class*="card"] * { opacity: 1 !important; }
+</style>
+  <script defer src="../assets/left-nav.js"></script>
+  <script defer src="../assets/app-extra.js"></script>
+<style id="v9-force-head">
+body { color: #dbeaff !important; background: #06101c !important; }
+#mrx-left-nav a, #mrx-left-nav span, #mrx-left-nav div { color: #dbeaff !important; }
+#mrxx-modal-body { display: block !important; }
+
+</style></head>
+<body class="lv4-user-page">
+  <div class="page-wrapper">
+    <!-- 좌측 네비게이션 -->
+    <nav class="left-sidebar">
+      <div class="nav-header">
+        <div class="logo-mini">👯</div>
+        <span style="font-size: 0.85rem; font-weight: 700;">LV4</span>
+      </div>
+      <ul class="nav-list">
+        <li><a href="../index.html">대시보드</a></li>
+        <li><a href="../lv1/user.html">LV1 기업 리스크</a></li>
+        <li><a href="../lv2/user.html">LV2 에이전트</a></li>
+        <li><a href="../lv3/user.html">LV3 현장 안전</a></li>
+        <li><a href="user.html" class="active">LV4 리스크 트윈</a></li>
+        <li><a href="../lv5/user.html">LV5 양자영감 리스크 최적화</a></li>
+        <li><a href="../lv6/user.html">LV6 자기개선</a></li>
+        <li><a href="../lv7/user.html">LV7 감사</a></li>
+      </ul>
+    </nav>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1 style="margin: 0 0 4px 0; font-size: 1.4rem;">리스크 트윈 시뮬레이션</h1>
+          <p style="margin: 0; color: #9fb8db; font-size: 0.9rem;">내 시나리오 결과 확인 및 What-if 분석</p>
+        </div>
+        <div class="role-badge" style="background: rgba(255, 184, 119, 0.1); border: 1px solid rgba(255, 184, 119, 0.3); color: #ffb877;">👤 사용자</div>
+      </div>
+
+      <!-- 신호 카드 -->
+      <div class="signal-cards">
+        <div class="signal-card">
+          <div class="label">총 시나리오</div>
+          <div class="value">6<span style="font-size:1rem;color:#dbeaff;margin-left:3px;font-weight:600;">건</span></div>
+          <div class="sub">생성된 시뮬레이션</div>
+        </div>
+        <div class="signal-card">
+          <div class="label">실행 완료</div>
+          <div class="value">4<span style="font-size:1rem;color:#dbeaff;margin-left:3px;font-weight:600;">건</span></div>
+          <div class="sub">평균 실행 시간 2.3분</div>
+        </div>
+        <div class="signal-card">
+          <div class="label">손실 회피</div>
+          <div class="value">32<span style="font-size:1rem;color:#dbeaff;margin-left:3px;font-weight:600;">억원</span></div>
+          <div class="sub">시뮬레이션 기반 추정</div>
+        </div>
+      </div>
+
+      <!-- 시나리오 목록 — 그리드형 (행 클릭 → 상세 팝업) -->
+      <h2 style="margin: 24px 0 14px 0; color: #fff; font-size: 1.1rem;">내 시나리오</h2>
+      <div class="scenario-table-wrap" style="background:rgba(14,29,49,0.62);border:1px solid rgba(255,184,119,0.22);border-radius:10px;overflow:hidden;margin-bottom:24px">
+        <table style="width:100%;border-collapse:collapse;font-family:Pretendard,sans-serif">
+          <thead>
+            <tr style="background:rgba(20,45,75,0.55);text-align:left">
+              <th style="padding:12px 16px;font-size:11.5px;color:#ffb877;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,184,119,0.22)">시나리오명</th>
+              <th style="padding:12px 16px;font-size:11.5px;color:#ffb877;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,184,119,0.22)">파라미터</th>
+              <th style="padding:12px 16px;font-size:11.5px;color:#ffb877;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,184,119,0.22);width:140px">실행일</th>
+              <th style="padding:12px 16px;font-size:11.5px;color:#ffb877;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,184,119,0.22);width:120px">상태</th>
+              <th style="padding:12px 16px;font-size:11.5px;color:#ffb877;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,184,119,0.22);text-align:right;width:160px">손실 회피</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr onclick="openScenarioDetail(0)" style="cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,184,119,0.08)'" onmouseout="this.style.background='transparent'">
+              <td style="padding:13px 16px;color:#eaf3ff;font-weight:600;font-size:13.5px;border-bottom:1px solid rgba(139,183,231,0.10)">3분기 거래액 ↑ 시나리오</td>
+              <td style="padding:13px 16px;color:#c8d8ef;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">거래액 30% 증가 가정</td>
+              <td style="padding:13px 16px;color:#9fb8db;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">2026-06-08</td>
+              <td style="padding:13px 16px;border-bottom:1px solid rgba(139,183,231,0.10)"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(126,240,200,0.15);color:#7df0c8;font-size:11.5px;font-weight:700">✓ 완료</span></td>
+              <td style="padding:13px 16px;color:#7df0c8;font-weight:800;font-size:13.5px;text-align:right;border-bottom:1px solid rgba(139,183,231,0.10)">+12억원</td>
+            </tr>
+            <tr onclick="openScenarioDetail(1)" style="cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,184,119,0.08)'" onmouseout="this.style.background='transparent'">
+              <td style="padding:13px 16px;color:#eaf3ff;font-weight:600;font-size:13.5px;border-bottom:1px solid rgba(139,183,231,0.10)">신규 거래처 확대</td>
+              <td style="padding:13px 16px;color:#c8d8ef;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">신규 5개사 추가</td>
+              <td style="padding:13px 16px;color:#9fb8db;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">2026-06-07</td>
+              <td style="padding:13px 16px;border-bottom:1px solid rgba(139,183,231,0.10)"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(126,240,200,0.15);color:#7df0c8;font-size:11.5px;font-weight:700">✓ 완료</span></td>
+              <td style="padding:13px 16px;color:#7df0c8;font-weight:800;font-size:13.5px;text-align:right;border-bottom:1px solid rgba(139,183,231,0.10)">+9.8억원</td>
+            </tr>
+            <tr onclick="openScenarioDetail(2)" style="cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,184,119,0.08)'" onmouseout="this.style.background='transparent'">
+              <td style="padding:13px 16px;color:#eaf3ff;font-weight:600;font-size:13.5px;border-bottom:1px solid rgba(139,183,231,0.10)">승인권자 권한 조정</td>
+              <td style="padding:13px 16px;color:#c8d8ef;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">한도: 5,000만원 → 1억원</td>
+              <td style="padding:13px 16px;color:#9fb8db;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">2026-06-06</td>
+              <td style="padding:13px 16px;border-bottom:1px solid rgba(139,183,231,0.10)"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(126,240,200,0.15);color:#7df0c8;font-size:11.5px;font-weight:700">✓ 완료</span></td>
+              <td style="padding:13px 16px;color:#7df0c8;font-weight:800;font-size:13.5px;text-align:right;border-bottom:1px solid rgba(139,183,231,0.10)">+6.2억원</td>
+            </tr>
+            <tr onclick="openScenarioDetail(3)" style="cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,184,119,0.08)'" onmouseout="this.style.background='transparent'">
+              <td style="padding:13px 16px;color:#eaf3ff;font-weight:600;font-size:13.5px;border-bottom:1px solid rgba(139,183,231,0.10)">기본 시나리오 (현황)</td>
+              <td style="padding:13px 16px;color:#c8d8ef;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">현재 정책 그대로</td>
+              <td style="padding:13px 16px;color:#9fb8db;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">2026-06-05</td>
+              <td style="padding:13px 16px;border-bottom:1px solid rgba(139,183,231,0.10)"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(139,183,231,0.15);color:#9fb8db;font-size:11.5px;font-weight:700">기준선</span></td>
+              <td style="padding:13px 16px;color:#9fb8db;font-weight:700;font-size:13.5px;text-align:right;border-bottom:1px solid rgba(139,183,231,0.10)">기준 (0)</td>
+            </tr>
+            <tr onclick="openScenarioDetail(4)" style="cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,184,119,0.08)'" onmouseout="this.style.background='transparent'">
+              <td style="padding:13px 16px;color:#eaf3ff;font-weight:600;font-size:13.5px;border-bottom:1px solid rgba(139,183,231,0.10)">최악 시나리오 분석</td>
+              <td style="padding:13px 16px;color:#c8d8ef;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">부정거래 2배 증가</td>
+              <td style="padding:13px 16px;color:#9fb8db;font-size:12.5px;border-bottom:1px solid rgba(139,183,231,0.10)">2026-06-04</td>
+              <td style="padding:13px 16px;border-bottom:1px solid rgba(139,183,231,0.10)"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(126,240,200,0.15);color:#7df0c8;font-size:11.5px;font-weight:700">✓ 완료</span></td>
+              <td style="padding:13px 16px;color:#ff8aa3;font-weight:800;font-size:13.5px;text-align:right;border-bottom:1px solid rgba(139,183,231,0.10)">-21억원</td>
+            </tr>
+            <tr onclick="openScenarioDetail(5)" style="cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,184,119,0.08)'" onmouseout="this.style.background='transparent'">
+              <td style="padding:13px 16px;color:#eaf3ff;font-weight:600;font-size:13.5px">통제 강화 효과 분석</td>
+              <td style="padding:13px 16px;color:#c8d8ef;font-size:12.5px">Rule 50% 추가</td>
+              <td style="padding:13px 16px;color:#9fb8db;font-size:12.5px">2026-06-08</td>
+              <td style="padding:13px 16px;"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(255,184,119,0.18);color:#ffb877;font-size:11.5px;font-weight:700">⏳ 진행 중</span></td>
+              <td style="padding:13px 16px;color:#ffb877;font-weight:800;font-size:13.5px;text-align:right">예상 +18억원</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- What-if 분석 -->
+      <div class="whatif-section">
+        <h3>What-if 분석 — 실시간 결과 업데이트</h3>
+        <div class="whatif-grid">
+          <div class="control-group">
+            <label>거래액 변화율</label>
+            <input type="range" min="-50" max="100" value="0" id="tradeAmountSlider" oninput="updateWhatifValues()">
+            <div class="value-display" id="tradeAmountValue">기본값 (±0%)</div>
+          </div>
+          <div class="control-group">
+            <label>신규 거래처 추가</label>
+            <input type="range" min="0" max="20" value="0" id="newPartnersSlider" oninput="updateWhatifValues()">
+            <div class="value-display" id="newPartnersValue">0개</div>
+          </div>
+          <div class="control-group">
+            <label>승인권자 한도 (억원)</label>
+            <input type="range" min="50" max="500" value="100" id="approvalLimitSlider" oninput="updateWhatifValues()">
+            <div class="value-display" id="approvalLimitValue">100억</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 차트 섹션 -->
+      <div class="chart-grid">
+        <div class="chart-section">
+          <h3>시나리오별 손실 회피 비교</h3>
+          <div class="chart-container" id="comparisonChart"></div>
+        </div>
+        <div class="chart-section">
+          <h3>시뮬레이션 실행 진행도</h3>
+          <div class="chart-container" id="progressChart"></div>
+        </div>
+      </div>
+
+      <!-- 액션 버튼 -->
+      <div class="button-row">
+        <button class="btn btn-primary" onclick="createNewScenario()">+ 새 시나리오 생성</button>
+        <button class="btn btn-secondary" onclick="compareScenarios()">📊 시나리오 비교</button>
+        <button class="btn btn-secondary" onclick="downloadResults()">⬇️ 결과 다운로드</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- 모달 -->
+  <div id="scenarioModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">시나리오 상세</h2>
+        <button class="modal-close" onclick="closeScenarioModal()">✕</button>
+      </div>
+      <div id="modalBody" style="color: #eaf3ff;"></div>
+    </div>
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        name: '3분기 거래액 ↑ 시나리오',
+        params: '거래액 30% 증가',
+        date: '2026-06-08',
+        result: '12억원',
+        status: 'completed'
+      },
+      {
+        name: '신규 거래처 확대',
+        params: '신규 5개사 추가',
+        date: '2026-06-07',
+        result: '9.8억원',
+        status: 'completed'
+      },
+      {
+        name: '승인권자 권한 조정',
+        params: '한도: 5,000만원 → 1억원',
+        date: '2026-06-06',
+        result: '6.2억원',
+        status: 'completed'
+      },
+      {
+        name: '기본 시나리오',
+        params: '현재 정책 그대로',
+        date: '2026-06-05',
+        result: '기준값',
+        status: 'completed'
+      }
+    ];
+
+    function openScenarioDetail(index) {
+      var scenario = scenarios[index] || scenarios[0];
+      var statusLabel = scenario.status === 'completed' ? '✅ 완료' : scenario.status === 'running' ? '⏳ 실행 중' : '📋 대기';
+      var pairs = [
+        ['시나리오명',   scenario.name],
+        ['상태',         statusLabel],
+        ['파라미터',     scenario.params],
+        ['실행 날짜',    scenario.date],
+        ['손실 회피액',  scenario.result],
+        ['기준값 대비',  scenario.result === '기준값' ? '0 (baseline)' : '비교 가능'],
+        ['신뢰도',       'High (몬테카를로 5,000회 시뮬)'],
+        ['주요 가정',    '3분기 분기 거래량 + 신규 거래처 등록 추세 반영'],
+        ['리스크 요인',  '거래 패턴 급변 시 손실 회피액 ±15% 변동 가능']
+      ];
+      var actions = [
+        { label: '⬇️ 다운로드',     kind: 'primary', onclick: "downloadScenario(" + index + ")" },
+        { label: '📊 기본값과 비교', kind: 'default', onclick: "compareWithBaseline(" + index + ")" },
+        { label: '닫기',             kind: 'default', onclick: 'MRXX.closeModal()' }
+      ];
+      if (window.MRXX && MRXX.openModal) {
+        MRXX.openModal({
+          tag: 'What-if 시나리오 상세',
+          title: scenario.name,
+          sub: '파라미터·실행 결과·신뢰도·리스크 요인',
+          html: MRXX.buildGrid(pairs) + MRXX.buildActions(actions)
+        });
+      }
+    }
+
+    function closeScenarioModal() {
+      if (window.MRXX) MRXX.closeModal();
+    }
+
+    function updateWhatifValues() {
+      const tradeAmount  = parseFloat(document.getElementById('tradeAmountSlider').value);
+      const newPartners  = parseFloat(document.getElementById('newPartnersSlider').value);
+      const approvalLimit = parseFloat(document.getElementById('approvalLimitSlider').value);
+
+      document.getElementById('tradeAmountValue').textContent  = (tradeAmount > 0 ? '+' : '') + tradeAmount + '%';
+      document.getElementById('newPartnersValue').textContent  = newPartners + '개';
+      document.getElementById('approvalLimitValue').textContent = approvalLimit + '억';
+
+      // 실시간 What-if 예측 — baseline 0 + 슬라이더 가중치
+      const baseline = 0;
+      const q3       = 12 + tradeAmount * 0.40;                  // 거래액 ↑ 시나리오
+      const newCust  = 9.8 + newPartners * 1.20;                 // 신규 거래처
+      const approval = 6.2 + (approvalLimit - 100) * 0.060;      // 승인권자 한도
+      const worst    = -21 + tradeAmount * 0.30 - newPartners * 0.5;
+      const tighten  = 18 + (approvalLimit - 100) * 0.04;
+      const predicted = q3 * 0.35 + newCust * 0.25 + approval * 0.20 + tighten * 0.20;
+
+      // 시나리오별 손실 회피 비교 차트 실시간 갱신
+      if (window._comparisonChartInst) {
+        window._comparisonChartInst.setOption({
+          series: [{
+            data: [
+              { value: +baseline.toFixed(1),  itemStyle: { color: '#9fb8db' } },
+              { value: +q3.toFixed(1),        itemStyle: { color: '#7df0c8' } },
+              { value: +newCust.toFixed(1),   itemStyle: { color: '#7ce5ff' } },
+              { value: +approval.toFixed(1),  itemStyle: { color: '#c79bff' } },
+              { value: +worst.toFixed(1),     itemStyle: { color: '#ff8aa3' } },
+              { value: +tighten.toFixed(1),   itemStyle: { color: '#ffb877' } }
+            ]
+          }]
+        });
+      }
+      // 시뮬레이션 진행도 — 슬라이더 합산 기반 신뢰도
+      if (window._progressChartInst) {
+        var confidence = Math.max(40, Math.min(99, 75 + tradeAmount * 0.1 + newPartners * 0.6 + (approvalLimit - 100) * 0.04));
+        window._progressChartInst.setOption({ series: [{ data: [{ value: +confidence.toFixed(0), name: '예측 신뢰도' }] }] });
+      }
+      // 토스트 (drag 중 너무 자주 안 뜨게 debounce)
+      clearTimeout(window._whatifToast);
+      window._whatifToast = setTimeout(function () {
+        if (window.MRXX && MRXX.toast) MRXX.toast('What-if 예측: 손실 회피 ' + predicted.toFixed(1) + '억원', 'info');
+      }, 600);
+    }
+
+    function createNewScenario() {
+      (window.MRXX ? MRXX.toast('새 시나리오 생성 화면으로 이동합니다.','info') : alert('새 시나리오 생성 화면으로 이동합니다.'));
+    }
+
+    function compareScenarios() {
+      (window.MRXX ? MRXX.toast('시나리오 비교 분석을 시작합니다.','info') : alert('시나리오 비교 분석을 시작합니다.'));
+    }
+
+    function downloadResults() {
+      (window.MRXX ? MRXX.toast('결과를 다운로드합니다.','info') : alert('결과를 다운로드합니다.'));
+    }
+
+    function downloadScenario(index) {
+      alert('시나리오 ' + (index + 1) + ' 다운로드를 시작합니다.');
+      closeScenarioModal();
+    }
+
+    function compareWithBaseline(index) {
+      alert('시나리오 ' + (index + 1) + '을(를) 기본값과 비교합니다.');
+      closeScenarioModal();
+    }
+
+    // 차트 초기화 — 슬라이더 실시간 업데이트 위해 window 에 instance 노출
+    function initCharts() {
+      if (typeof echarts !== 'undefined') {
+        const comparisonChart = echarts.init(document.getElementById('comparisonChart'));
+        comparisonChart.setOption({
+          tooltip: { trigger: 'axis', formatter: function(p){ var v = p[0].value; return p[0].axisValueLabel + '<br/>손실 회피: <b style="color:' + (v>=0?'#7df0c8':'#ff8aa3') + '">' + (v>=0?'+':'') + v + '억원</b>'; } },
+          xAxis: { type: 'category', data: ['기본값', '거래액↑', '신규거래처', '승인권한↑', '최악', '통제강화'] },
+          yAxis: { type: 'value', name: '억원', axisLabel: { formatter: function(v){ return (v>0?'+':'') + v + '억'; } } },
+          series: [{
+            name: '손실 회피',
+            data: [
+              { value: 0,    itemStyle: { color: '#9fb8db' } },
+              { value: 12,   itemStyle: { color: '#7df0c8' } },
+              { value: 9.8,  itemStyle: { color: '#7ce5ff' } },
+              { value: 6.2,  itemStyle: { color: '#c79bff' } },
+              { value: -21,  itemStyle: { color: '#ff8aa3' } },
+              { value: 18,   itemStyle: { color: '#ffb877' } }
+            ],
+            type: 'bar', barWidth: '54%',
+            itemStyle: { borderRadius: [4, 4, 0, 0] },
+            label: { show: true, position: 'top', formatter: function(p){ var v = p.value; return (v>=0?'+':'') + v + '억'; }, color: '#eaf3ff', fontSize: 11.5, fontWeight: 700 }
+          }],
+          grid: { left: 60, right: 30, top: 36, bottom: 44 }
+        });
+        window._comparisonChartInst = comparisonChart;
+
+        const progressChart = echarts.init(document.getElementById('progressChart'));
+        progressChart.setOption({
+          tooltip: { trigger: 'item', formatter: '{b}<br/>{c}%' },
+          series: [{
+            type: 'gauge', min: 0, max: 100,
+            progress: { show: true, width: 14, itemStyle: { color: '#ffb877' } },
+            axisLine: { lineStyle: { width: 14, color: [[0.6, '#ff8aa3'], [0.85, '#ffb877'], [1, '#7df0c8']] } },
+            pointer: { length: '62%', width: 5, itemStyle: { color: '#fff' } },
+            detail: { valueAnimation: true, formatter: '{value}%', color: '#fff', fontSize: 22, fontWeight: 800, offsetCenter: [0, '40%'] },
+            title: { offsetCenter: [0, '72%'], color: '#9fb8db', fontSize: 12 },
+            data: [{ value: 75, name: '예측 신뢰도' }]
+          }]
+        });
+        window._progressChartInst = progressChart;
+
+        window.addEventListener('resize', () => {
+          comparisonChart.resize();
+          progressChart.resize();
+        });
+      }
+    }
+
+    window.addEventListener('load', initCharts);
+
+    window.addEventListener('click', function(e) {
+      const modal = document.getElementById('scenarioModal');
+      if (e.target === modal) modal.classList.remove('show');
+    });
+  </script>
+
+
+<script>
+/* [v9-wiring-final] 테이블 그리드 모달 (행 클릭 → 풍부한 데이터 그리드) */
+(function(){
+  function buildGrid(pairs){
+    // LV 레벨 통일 — 다수 열 × 2행 카드 그리드 (MRXX.buildGrid 우선, fallback 내장)
+    if (window.MRXX && MRXX.buildGrid) { return MRXX.buildGrid(pairs); }
+    var cells = (pairs || []).map(function(p){
+      var label = String(p[0] == null ? '' : p[0]);
+      var value = String(p[1] == null ? '' : p[1]);
+      return '<div style="background:rgba(20,40,75,0.42);border:1px solid rgba(139,183,231,0.18);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;gap:6px;min-width:0">' +
+        '<div style="font-size:10.5px;color:#9fb8db;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + label + '</div>' +
+        '<div style="font-size:13px;color:#eaf3ff;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:break-word">' + value + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="mrxx-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;width:100%">' + cells + '</div>';
+  }
+  function enrichRow(headers, cells, firstText){
+    var pairs = [];
+    cells.forEach(function(c, i){
+      pairs.push([headers[i] || ('항목 '+(i+1)), c.textContent.trim()]);
+    });
+    if (pairs.length < 6) {
+      // LV 컨텍스트별 mock 데이터 (재무·Agent·물리·Twin·양자·자기개선·감사)
+      var lvm = location.pathname.match(/lv(\d)/i);
+      var lv = lvm ? lvm[1] : '1';
+      var ctx = ({
+        '1': { rule:'R-AMT-007 (야간 대량 결제) · R-VEN-003 (미등록 거래처)', th:'평년 대비 +312% — 24h 거래량 폭증', tgt:'○○철강 (외주 가공) — 사업자번호 부분 매치', amt:'452,000,000원', chain:'김대리 (재무팀) → 박부장 (재무관리) → 서상무 (CFO)', hist:'유사 패턴 3건 (2025-12~2026-03) 모두 부정 확정', ev:'세금계산서 첨부됨 (PDF 2.4MB)', ai:'결재 보류 — 거래처 사전 등록 후 재상신 요청' },
+        '2': { rule:'R-AGT-005 (Agent 권한 위반) · R-MCP-008 (도구 호출 이상)', th:'평균 호출량 대비 +185%', tgt:'문서검증 Bot — 권한 외 API 호출 시도', amt:'호출 12,400건 / 1시간', chain:'Agent 관리자 → AI Ops → 서상무 (CFO)', hist:'유사 패턴 2건 — Bot 권한 재설정 후 안정화', ev:'호출 로그 4,200건 + MCP 트레이스', ai:'Agent 권한 회수 + 재인증 요청' },
+        '3': { rule:'R-PHY-003 (PPE 미착용) · R-VLA-007 (이상 동작 감지)', th:'TTC < 2초 임계 초과', tgt:'인천 물류센터 · 포장구역 B2', amt:'위험 점수 65 / 100', chain:'현장 안전관리자 → 안전팀장 → 서상무 (CFO)', hist:'동일 구역 3건 (1개월)', ev:'블랙박스 영상 RB-001 + VLA 분석 결과', ai:'작업자 추가 교육 + 구역 동선 재검토' },
+        '4': { rule:'R-SIM-002 (시뮬레이션 임계 초과) · R-TWN-005 (Twin 편차)', th:'Source-Twin 편차 ±15% 초과', tgt:'3분기 거래량 30% 증가 시나리오', amt:'예상 손실 회피 12억원', chain:'리스크 분석가 → 박부장 → 서상무 (CFO)', hist:'직전 4 시나리오 모두 정상 수렴', ev:'몬테카를로 5,000회 시뮬 결과', ai:'시나리오 채택 — 한도 정책 변경 권장' },
+        '5': { rule:'R-QBO-001 (최적화 신뢰도 저하) · R-OPT-009 (제약 위반)', th:'신뢰도 < 75% 임계', tgt:'QUBO 솔버 · 변수 1,840개', amt:'실행 시간 42분 · 절감 18%', chain:'데이터팀 → 박부장 → 서상무 (CFO)', hist:'직전 5회 평균 신뢰도 78%', ev:'솔버 로그 + 변수 활성화 매트릭스', ai:'제약 완화 후 재실행 권장' },
+        '6': { rule:'R-PAT-004 (신규 패턴 발견) · R-INT-006 (해석 가능성 검증)', th:'신뢰도 ≥ 80% & 신규성 ≥ 70%', tgt:'거래 패턴 분석 47,000건', amt:'신규 패턴 3건 발견', chain:'AI 연구원 → 박부장 → 서상무 (CFO)', hist:'직전 분기 12 패턴 적용 — 정확도 +18%', ev:'5단계 추론 경로 + 신경망 회로 시각화', ai:'우리 부서 적용 검토 + 다음 학습 큐 등록' },
+        '7': { rule:'R-AUD-002 (감사 항목 누락) · R-EVD-007 (증빙 무결성)', th:'증빙 해시 체인 불일치 0건 유지', tgt:'2026 2분기 감사 — 48개 항목', amt:'증빙 파일 148개 (PDF 84 · 영상 64)', chain:'감사관 → 박부장 → 서상무 (CFO)', hist:'직전 12 감사 모두 무결성 100%', ev:'해시 체인 (수집→검증→서명→암호화→보관→폐기)', ai:'감사 보고서 발행 + 외부 감사인 공유' }
+      })[lv] || { rule:'R-GEN-001 (일반 패턴)', th:'-', tgt:'-', amt:'-', chain:'담당자 → 박부장 → 서상무 (CFO)', hist:'-', ev:'-', ai:'-' };
+      pairs.push(['적중 룰',      ctx.rule]);
+      pairs.push(['임계치 비교',  ctx.th]);
+      pairs.push(['대상/거래처',  ctx.tgt]);
+      pairs.push(['금액/규모',    ctx.amt]);
+      pairs.push(['결재선',       ctx.chain]);
+      pairs.push(['과거 사례',    ctx.hist]);
+      pairs.push(['증빙 상태',    ctx.ev]);
+      pairs.push(['AI 추천 조치', ctx.ai]);
+    }
+    return pairs;
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      document.querySelectorAll('table tbody tr').forEach(function(tr){
+        if (tr.dataset.wiredFinal) return;
+        if (tr.onclick || tr.hasAttribute('onclick')) { tr.dataset.wiredFinal = '1'; return; }
+        tr.dataset.wiredFinal = '1';
+        tr.style.cursor = 'pointer';
+        tr.addEventListener('click', function(){
+          var headers = [];
+          var thead = tr.closest('table').querySelector('thead');
+          if (thead) thead.querySelectorAll('th').forEach(function(th){ headers.push(th.textContent.trim()); });
+          var cells = tr.querySelectorAll('td');
+          var firstText = cells[0] ? cells[0].textContent.trim() : '상세';
+          var pairs = enrichRow(headers, cells, firstText);
+          if (window.MRXX && MRXX.openModal) {
+            MRXX.openModal({ tag:'이상거래 상세', title:firstText, sub:'룰 적중 근거·임계치·결재선·추천 조치', html:buildGrid(pairs) });
+          }
+        });
+      });
+      document.querySelectorAll('.customer-card, .agent-card, .scenario-card, .twin-card, .audit-card').forEach(function(card){
+        if (card.dataset.wiredFinal) return;
+        if (card.onclick || card.hasAttribute('onclick')) { card.dataset.wiredFinal = '1'; return; }
+        card.dataset.wiredFinal = '1';
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function(){
+          var name = (card.querySelector('h3, h4, .customer-name, .card-title, .title')||{}).textContent || '항목';
+          var pairs = [];
+          card.querySelectorAll('.stat-item').forEach(function(si){
+            var lbl = (si.querySelector('.stat-label, .label')||{}).textContent || '정보';
+            var val = (si.querySelector('.stat-value, .value')||{}).textContent || '';
+            pairs.push([lbl, val]);
+          });
+          if (window.MRXX && MRXX.openModal) MRXX.openModal({ tag:'상세', title:name.trim(), html:buildGrid(pairs) });
+        });
+      });
+    }, 900);
+  });
+})();
+</script>
+</body>
+</html>
